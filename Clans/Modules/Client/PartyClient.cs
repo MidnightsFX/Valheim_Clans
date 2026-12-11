@@ -70,8 +70,6 @@ namespace Clans.Client {
             Companions.Clear();
         }
 
-        // ---------------------------------------------------------------- lookups
-
         internal static Squad MySquad => Squads.Find(s => s.PartyId == PartyId);
 
         internal static bool IsLeader => MySquad != null && MySquad.Leader == ClanClient.MyAccount;
@@ -95,8 +93,6 @@ namespace Clans.Client {
             companion = default;
             return false;
         }
-
-        // ---------------------------------------------------------------- handlers
 
         private static void OnState(uint reqId, ZPackage body) {
             PartyId = body.ReadLong();

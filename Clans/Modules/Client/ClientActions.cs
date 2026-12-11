@@ -10,8 +10,6 @@ namespace Clans.Client {
     // Everything the player can ask the server to do, for the UI and the console commands. Each call reports
     // its outcome through the callback (or, without one, shows a failure to the player).
     internal static class ClientActions {
-        // ---------------------------------------------------------------- coins
-
         internal static string CoinName {
             get {
                 GameObject prefab = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab("Coins") : null;
@@ -37,8 +35,6 @@ namespace Clans.Client {
         private static void RefundCoins(int amount) {
             RewardClient.GiveItem("Coins", amount);
         }
-
-        // ---------------------------------------------------------------- founding and joining
 
         // Founds a clan, paying the fee from the player's inventory. The server holds the name while the fee
         // is taken; if the founding still fails after that, the fee is handed back.
@@ -79,8 +75,6 @@ namespace Clans.Client {
             ClanRequests.Send(Op.ResolveApplication, pkg => { pkg.Write(account ?? ""); pkg.Write(accept); }, done);
         }
 
-        // ---------------------------------------------------------------- membership
-
         internal static void Leave(Action<NetResult> done = null) {
             ClanRequests.Send(Op.Leave, null, done);
         }
@@ -100,8 +94,6 @@ namespace Clans.Client {
         internal static void Disband(string confirmName, Action<NetResult> done = null) {
             ClanRequests.Send(Op.Disband, pkg => pkg.Write(confirmName ?? ""), done);
         }
-
-        // ---------------------------------------------------------------- clan settings
 
         internal static void EditInfo(string status, string description, bool recruiting, Action<NetResult> done = null) {
             ClanRequests.Send(Op.EditInfo, pkg => { pkg.Write(status ?? ""); pkg.Write(description ?? ""); pkg.Write(recruiting); }, done);
@@ -124,29 +116,6 @@ namespace Clans.Client {
         internal static void RequestDetail(Action<NetResult> done = null) {
             ClanRequests.Send(Op.RequestDetail, null, result => done?.Invoke(result));
         }
-
-        // ---------------------------------------------------------------- treasury
-
-        internal static void Donate(int coins, Action<NetResult> done = null) {
-            if (coins <= 0) { return; }
-            if (TakeCoins(coins) == false) {
-                done?.Invoke(new NetResult(false, "$clans_err_cannot_afford", new[] { coins.ToString() }, null));
-                return;
-            }
-            ClanRequests.Send(Op.DonateTreasury, pkg => pkg.Write(coins), result => {
-                // Without an answer the donation may have arrived: the coins are not handed back twice.
-                if (result.TimedOut) { Logger.LogWarning($"No answer to a donation of {coins} coins; they were not given back."); }
-                else if (result.Ok == false) { RefundCoins(coins); }
-                if (done != null) { done(result); } else if (result.Ok == false) { ClanNotices.ShowError(result.Message()); }
-            });
-        }
-
-        // The coins arrive through the mailbox.
-        internal static void WithdrawTreasury(int coins, Action<NetResult> done = null) {
-            ClanRequests.Send(Op.WithdrawTreasury, pkg => pkg.Write(coins), done);
-        }
-
-        // ---------------------------------------------------------------- items
 
         internal static ItemDrop ItemPrefab(string prefab) {
             GameObject go = ObjectDB.instance != null && string.IsNullOrEmpty(prefab) == false ? ObjectDB.instance.GetItemPrefab(prefab) : null;
@@ -175,7 +144,7 @@ namespace Clans.Client {
         }
 
         // Every listed item, or none.
-        private static bool TakeItems(Dictionary<string, int> items) {
+        internal static bool TakeItems(Dictionary<string, int> items) {
             Player player = Player.m_localPlayer;
             if (player == null || CarriesAll(items) == false) { return false; }
             foreach (KeyValuePair<string, int> item in items) {
@@ -184,78 +153,75 @@ namespace Clans.Client {
             return true;
         }
 
-        private static void RefundItems(Dictionary<string, int> items) {
+        internal static void RefundItems(Dictionary<string, int> items) {
             foreach (KeyValuePair<string, int> item in items) { RewardClient.GiveItem(item.Key, item.Value); }
         }
 
-        // ---------------------------------------------------------------- levels and feasts
-
-        // Hands items in toward the clan's next level. The server keeps no more than the level still needs; the rest
-        // comes straight back.
-        internal static void ContributeLevel(string item, int amount, Action<NetResult> done = null) {
-            if (amount <= 0) { return; }
-            Dictionary<string, int> batch = new Dictionary<string, int> { { item, amount } };
-            if (TakeItems(batch) == false) {
+        // Puts items into the clan's hearth toward the hall's next level. The server takes no more of each than the
+        // level still needs; the rest comes straight back.
+        internal static void OfferHearth(Dictionary<string, int> items, Action<NetResult> done = null) {
+            List<KeyValuePair<string, int>> batch = new List<KeyValuePair<string, int>>();
+            foreach (KeyValuePair<string, int> item in items) {
+                if (item.Value > 0) { batch.Add(item); }
+            }
+            if (batch.Count == 0) {
+                Report(done, new NetResult(false, "$clans_err_hearth_nothing_carried", null, null));
+                return;
+            }
+            Dictionary<string, int> taken = new Dictionary<string, int>();
+            foreach (KeyValuePair<string, int> item in batch) { taken[item.Key] = item.Value; }
+            if (TakeItems(taken) == false) {
                 Report(done, new NetResult(false, "$clans_err_missing_items", null, null));
                 return;
             }
-            ClanRequests.Send(Op.ContributeLevel, pkg => { pkg.Write(item); pkg.Write(amount); }, result => {
+            ClanRequests.Send(Op.OfferHearth, pkg => {
+                pkg.Write(batch.Count);
+                foreach (KeyValuePair<string, int> item in batch) {
+                    pkg.Write(item.Key);
+                    pkg.Write(item.Value);
+                }
+            }, result => {
                 // Without an answer they may have arrived: they are not handed back twice.
                 if (result.TimedOut) {
-                    Logger.LogWarning($"No answer to handing in {amount} {item}; they were not given back.");
+                    Logger.LogWarning("No answer to an offering at the Guild Hearth; it was not given back.");
                 } else if (result.Ok == false) {
-                    RefundItems(batch);
+                    RefundItems(taken);
                 } else {
-                    int accepted = result.Extra.ReadInt();
-                    if (accepted < amount) { RewardClient.GiveItem(item, amount - accepted); }
-                }
-                Report(done, result);
-            });
-        }
-
-        internal static void UpgradeLevel(Action<NetResult> done = null) {
-            ClanRequests.Send(Op.UpgradeLevel, null, done);
-        }
-
-        // Sets a guild feast out in front of the player. Paid from their inventory, or with clanPays (a rank with
-        // ClanFeasts) by the clan: the server takes the coins from the treasury and the rest from clan storage. If
-        // the server refuses, or the feast cannot be set out, what the player paid comes back.
-        internal static void BuyFeast(GuildFeastDef def, bool clanPays, Action<NetResult> done = null) {
-            ClansPrefabs.GuildFeastVariant variant = def != null ? ClansPrefabs.GuildFeastOf(def.Biome) : null;
-            Player player = Player.m_localPlayer;
-            if (variant == null || player == null) { return; }
-            if (player.IsSwimming() || player.IsOnGround() == false) {
-                Report(done, new NetResult(false, "$clans_err_feast_place", null, null));
-                return;
-            }
-            Dictionary<string, int> cost = clanPays ? new Dictionary<string, int>() : new Dictionary<string, int>(def.Cost);
-            if (TakeItems(cost) == false) {
-                Report(done, new NetResult(false, "$clans_err_missing_items", null, null));
-                return;
-            }
-            ClanRequests.Send(Op.BuyFeast, pkg => { pkg.Write(variant.Biome); pkg.Write(clanPays); }, result => {
-                if (result.TimedOut) {
-                    if (cost.Count > 0) { Logger.LogWarning($"No answer to setting out the {variant.Biome} guild feast; its cost was not given back."); }
-                } else if (result.Ok == false) {
-                    RefundItems(cost);
-                } else {
-                    int minutes = result.Extra.ReadInt();
-                    if (GuildFeast.Spawn(variant, minutes) == false) {
-                        // What the clan paid is spent: the server cannot know the feast never appeared.
-                        if (clanPays) { Logger.LogWarning($"The {variant.Biome} guild feast the clan paid for could not be set out."); }
-                        RefundItems(cost);
-                        result = new NetResult(false, "$clans_err_feast_place", null, null);
+                    int count = result.Extra.ReadInt();
+                    for (int i = 0; i < count && i < batch.Count; i++) {
+                        int accepted = result.Extra.ReadInt();
+                        if (accepted < batch[i].Value) { RewardClient.GiveItem(batch[i].Key, batch[i].Value - accepted); }
                     }
                 }
                 Report(done, result);
             });
         }
 
+        internal static void RegisterHearth(ZDOID hearth, Action<NetResult> done) {
+            ClanRequests.Send(Op.RegisterHearth, pkg => pkg.Write(hearth), done);
+        }
+
+        // Asks the server to count the hall again; the clan's detail brings the result.
+        internal static void ScanHearth() {
+            ClanRequests.Send(Op.ScanHearth, null, null);
+        }
+
+        // What the server sells, into ClanHallClient.Offer.
+        internal static void RequestHallOffer(Action<NetResult> done = null) {
+            ClanRequests.Send(Op.HallOffer, null, result => {
+                if (result.Ok) { ClanHallClient.ReadOffer(result.Extra); }
+                done?.Invoke(result);
+            });
+        }
+
+        // Buys the clan a hall island of a type, from the treasury. Only at Hildir; the server checks that too.
+        internal static void BuyHall(string islandType, Action<NetResult> done = null) {
+            ClanRequests.Send(Op.BuyHall, pkg => pkg.Write(islandType ?? ""), done);
+        }
+
         private static void Report(Action<NetResult> done, NetResult result) {
             if (done != null) { done(result); } else if (result.Ok == false) { ClanNotices.ShowError(result.Message()); }
         }
-
-        // ---------------------------------------------------------------- diagnostics
 
         internal static void Ping() {
             ClanRequests.Report(Op.Ping, pkg => pkg.Write(DateTime.UtcNow.Ticks));

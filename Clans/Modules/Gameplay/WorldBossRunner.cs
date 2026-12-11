@@ -12,12 +12,14 @@ using VfApi = ValheimFortress.API;
 
 namespace Clans.Gameplay {
     // The world side of a World Boss fight, run by whoever owns the totem's object. Once the fight begins it
-    // starts the Valheim Fortress waves around the totem (generated waves of the boss's biome, then the boss
-    // itself with extra health and Star Level System boss abilities), follows them, and tells the server how
-    // far they got. When the server ends the fight first (time limit, cancel) it stops the waves.
+    // starts the Valheim Fortress run around the totem (the boss with extra health and Star Level System boss
+    // abilities, and generated waves of its biome), follows it, and tells the server how far it got. When the
+    // server ends the fight first (time limit, cancel) it stops the run.
     //
-    // Valheim Fortress 0.40.0 and later (API schema 4) hand back a handle to follow and stop the run. Older
-    // versions only start one, so LegacyRun watches the run's object instead and boosts the boss itself.
+    // With Valheim Fortress API schema 5 the boss comes first and waves keep coming every WaveIntervalSeconds until
+    // it dies; its death ends the fight. With schema 4 (Valheim Fortress 0.40.0) the boss is the last wave. Both hand
+    // back a handle to follow and stop the run. Older versions only start one, so LegacyRun watches the run's object
+    // instead and boosts the boss itself.
     internal sealed class WorldBossRunner {
         private const float RingMin = 22f;
         private const float RingMax = 38f;
@@ -107,8 +109,6 @@ namespace Clans.Gameplay {
             }
         }
 
-        // ---------------------------------------------------------------- start
-
         private void Start(ActivityInfo info) {
             WorldBossDef boss = Boss(info);
             if (VfApi.IsAvailable == false || boss == null || KnownCreature(boss.FortressCreature) == false) {
@@ -181,9 +181,7 @@ namespace Clans.Gameplay {
                     new VFCreatureRule { Waves = new List<int> { -1 }, SpawnTypes = new List<string> { "unique" }, MinStars = stars, Modifiers = modifiers },
                 };
             } else {
-                definition.NumPhases = (short)(settings.Waves - 1);
-                definition.SpawnPortalVisuals = true;
-                definition.FinalPhase = new List<VFHoardEntry> {
+                List<VFHoardEntry> bossPhase = new List<VFHoardEntry> {
                     new VFHoardEntry {
                         Creature = boss.FortressCreature,
                         Amount = 1,
@@ -192,6 +190,19 @@ namespace Clans.Gameplay {
                         HealthMultiplier = BossHealth(info),
                     },
                 };
+                definition.SpawnPortalVisuals = true;
+                if (VfApi.InstalledSchemaVersion >= 5) {
+                    // A raid: the boss first, then a wave every interval for as long as it stands; its death ends the fight.
+                    definition.FirstPhase = bossPhase;
+                    definition.NumPhases = (short)Mathf.Max(1, settings.Waves - 1);
+                    definition.PhaseIntervalSeconds = Mathf.Max(10, settings.WaveIntervalSeconds);
+                    definition.MaxAliveCreatures = Mathf.Max(0, settings.MaxAliveCreatures);
+                    definition.LoopPhases = true;
+                    definition.CompleteWhenDead = new List<string> { boss.Prefab };
+                } else {
+                    definition.NumPhases = (short)(settings.Waves - 1);
+                    definition.FinalPhase = bossPhase;
+                }
             }
             return definition;
         }
@@ -294,8 +305,6 @@ namespace Clans.Gameplay {
             return points;
         }
 
-        // ---------------------------------------------------------------- follow
-
         private void Follow(ActivityInfo info, VFChallengeState state) {
             if (state == null) {
                 Report(Mathf.Max(0, lastPhase), StatusLost);
@@ -357,8 +366,6 @@ namespace Clans.Gameplay {
             });
         }
 
-        // ---------------------------------------------------------------- helpers
-
         private static WorldBossDef Boss(ActivityInfo info) => ClansSettings.Activities.WorldBoss.Find(info.BossId);
 
         private static int At(List<int> values, int index, int fallback) {
@@ -383,8 +390,6 @@ namespace Clans.Gameplay {
                 default: return 0;
             }
         }
-
-        // ---------------------------------------------------------------- Valheim Fortress before 0.40.0
 
         // Follows a run started with RunChallenge, which gives nothing back: finds the run's object next to the
         // totem and reads its networked state. Those runs end only when every wave is cleared.

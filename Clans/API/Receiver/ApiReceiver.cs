@@ -17,8 +17,6 @@ namespace Clans {
         // The server's records once they are loaded on this machine, else what the server has pushed to it.
         internal static IApiReceiver Current => ServerReceiver.Active ? (IApiReceiver)server : client;
 
-        // ---------------------------------------------------------------- where the data comes from
-
         public abstract bool IsReady();
         public abstract bool HasFullData();
         public abstract string GetAccountId(Player player);
@@ -28,6 +26,7 @@ namespace Clans {
         public abstract bool IsOnline(string accountId);
         public abstract List<long> GetClanIds();
         public abstract bool ClanExists(long clanId);
+        public abstract bool IsHallLit(long clanId);
         public abstract string GetClanName(long clanId);
         public abstract long FindClanByName(string name);
         public abstract int GetClanLevel(long clanId);
@@ -60,8 +59,6 @@ namespace Clans {
         protected abstract RaidView Raid(long raidId);
         // What the clan's shared tabs hold. Null when not known here.
         protected abstract StorageContents Storage(long clanId);
-
-        // ---------------------------------------------------------------- clans and members
 
         public string GetLocalAccountId() => ClanClient.MyAccount ?? "";
 
@@ -137,8 +134,6 @@ namespace Clans {
                 .End();
         }
 
-        // ---------------------------------------------------------------- ranks and rights
-
         public int GetRankIndex(string accountId) => TryRank(accountId, out RankInfo rank) ? rank.Index : -1;
 
         public int GetRankId(string accountId) => TryRank(accountId, out RankInfo rank) ? rank.Id : 0;
@@ -187,8 +182,6 @@ namespace Clans {
             }
             return permissionsByName.TryGetValue(name ?? "", out flag);
         }
-
-        // ---------------------------------------------------------------- parties and raids
 
         public long GetPartyId(string accountId) => TryParty(accountId, out PartyInfo party) ? party.PartyId : 0;
 
@@ -249,8 +242,6 @@ namespace Clans {
             }
             return json.End().End();
         }
-
-        // ---------------------------------------------------------------- storage
 
         public string GetStorageJson(long clanId) {
             StorageContents contents = Storage(clanId);
@@ -314,8 +305,6 @@ namespace Clans {
             return json.End().End().ToString();
         }
 
-        // ---------------------------------------------------------------- listeners
-
         public void AddChangedListener(Action listener) => ApiEvents.AddChanged(listener);
 
         public void RemoveChangedListener(Action listener) => ApiEvents.RemoveChanged(listener);
@@ -323,8 +312,6 @@ namespace Clans {
         public void AddServerEventListener(Action<string> listener) => ApiEvents.AddServer(listener);
 
         public void RemoveServerEventListener(Action<string> listener) => ApiEvents.RemoveServer(listener);
-
-        // ---------------------------------------------------------------- helpers
 
         internal static string Localize(string text) {
             if (string.IsNullOrEmpty(text)) { return ""; }

@@ -126,7 +126,7 @@ namespace Clans.UI {
             }
             point.z = 0f;
             if (toastRect.localPosition != point) { toastRect.localPosition = point; }
-            HudLayout.Clamp(toastRect, toastSize);
+            HudLayout.Clamp(toastRect, toastSize, keepWhole: true);
         }
 
         private void OnInvites() {

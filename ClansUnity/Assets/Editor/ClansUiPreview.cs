@@ -98,7 +98,7 @@ public static class ClansUiPreview {
             RenderWindowWithPage(scene, outputDir, "Clans_Page_War", page => ShowTemplates(page, 4));
             RenderWindowWithPage(scene, outputDir, "Clans_Page_Storage", page => ShowTemplates(page, 5));
             RenderWindowWithPage(scene, outputDir, "Clans_Page_Activities", page => ShowTemplates(page, 3, "Tile"));
-            RenderWindowWithPage(scene, outputDir, "Clans_Page_Level", page => ShowTemplates(page, 4));
+            RenderWindowWithPage(scene, outputDir, "Clans_Page_Hall", page => ShowTemplates(page, 4));
             RenderAlone(scene, outputDir, "Clans_UI_Confirm");
             RenderAlone(scene, outputDir, "Clans_HUD_PartyFrame", root => { ShowTemplates(root, 3, "Member"); ShowTemplates(root, 6); });
             RenderAlone(scene, outputDir, "Clans_HUD_InviteToast");
@@ -227,7 +227,8 @@ public static class ClansUiPreview {
     private static void ShowTabs(GameObject window) {
         Transform tab = window.transform.Find("Panel/Tabs/Tab");
         if (tab == null) { return; }
-        string[] names = { "Overview", "Members", "War", "Activities", "Storage", "Party" };
+        // Every tab a clan member sees with all features on, so the preview shows whether they fit.
+        string[] names = { "Overview", "Members", "War", "Activities", "Storage", "Hall", "Party" };
         for (int i = 0; i < names.Length; i++) {
             GameObject clone = Object.Instantiate(tab.gameObject, tab.parent);
             clone.SetActive(true);

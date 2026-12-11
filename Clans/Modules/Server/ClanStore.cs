@@ -139,7 +139,16 @@ namespace Clans.Server {
             }
             state.WorldUid = world.m_uid;
             state.WorldName = world.m_name;
+            // 2 added the clan hall. Ranks that may upgrade the clan may buy it too, as in a clan founded now.
+            if (state.SchemaVersion < 2 && state.Clans != null) {
+                foreach (ClanRecord clan in state.Clans.Values) {
+                    foreach (Core.RankDef rank in clan.Ranks ?? new System.Collections.Generic.List<Core.RankDef>()) {
+                        if ((rank.Permissions & Core.ClanPermission.UpgradeClan) != 0) { rank.Permissions |= Core.ClanPermission.ClanHall; }
+                    }
+                }
+            }
             state.SchemaVersion = ClansWorldState.CurrentSchema;
+            state.DebugWeekOffsetSeconds = 0;
             if (state.NextClanId < 1) { state.NextClanId = 1; }
             if (state.NextWarId < 1) { state.NextWarId = 1; }
             if (state.NextActivityId < 1) { state.NextActivityId = 1; }
@@ -152,8 +161,12 @@ namespace Clans.Server {
                 clan.Storage ??= new ClanStorageRecord();
                 clan.Storage.SharedTabs ??= new System.Collections.Generic.List<string>();
                 clan.Storage.PersonalTabs ??= new System.Collections.Generic.Dictionary<string, string>();
-                clan.Lockouts ??= new System.Collections.Generic.Dictionary<string, long>();
+                clan.Lockouts = null;
                 clan.Activities ??= new System.Collections.Generic.List<ActivityInstance>();
+                // Before 1.2.0 an activity not yet begun, and a Trophy Hunt, ended with the week; now they run until done.
+                foreach (ActivityInstance activity in clan.Activities) {
+                    if (activity.State == ActivityState.Placed || activity.Type == ActivityType.TrophyHunt) { activity.DeadlineUtc = 0; }
+                }
                 clan.Emblem ??= new Core.EmblemData();
                 if (clan.Id >= state.NextClanId) { state.NextClanId = clan.Id + 1; }
             }
@@ -192,8 +205,9 @@ namespace Clans.Server {
         private static readonly YamlFormat SaveFormat = YamlFormat.Build(
             s => s.WithNamingConvention(YamlDotNet.Serialization.NamingConventions.PascalCaseNamingConvention.Instance).WithQuotingNecessaryStrings(), null);
 
-        // force: the world is being saved or the server is stopping, so the file is on disk before this returns.
-        internal static void Save(bool force = false) {
+        // force: write even when nothing changed, because the world is being saved too.
+        // wait: the file is on disk before this returns, because the server is stopping or an admin asked.
+        internal static void Save(bool force = false, bool wait = false) {
             if (State == null || string.IsNullOrEmpty(loadedPath)) { return; }
             if (dirty == false && force == false) { return; }
             string yaml;
@@ -206,7 +220,7 @@ namespace Clans.Server {
             dirty = false;
             soonTimer = -1f;
             lastSave = Time.unscaledTime;
-            if (force) {
+            if (wait) {
                 lock (writeLock) { pendingText = null; }
                 WaitForWriter();
                 if (Write(loadedPath, yaml) == false) { dirty = true; }
@@ -287,12 +301,12 @@ namespace Clans.Server {
 
         internal static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-        // ---------------------------------------------------------------- lifecycle hooks
-
         [HarmonyPatch(typeof(ZNet), "SaveWorld")]
         private static class SaveWorldPatch {
-            private static void Prefix() {
-                if (ZNet.instance != null && ZNet.instance.IsServer()) { Save(force: true); }
+            // Only ZNet.Shutdown saves with sync; an autosave, sleep or menu save hands the file to the writer
+            // thread, as the world's own save does, instead of stalling the frame on the disk.
+            private static void Prefix(bool sync) {
+                if (ZNet.instance != null && ZNet.instance.IsServer()) { Save(force: true, wait: sync); }
             }
         }
 
@@ -301,7 +315,7 @@ namespace Clans.Server {
             private static void Prefix(bool save) {
                 // ZNet.Shutdown saves the world first when asked to; the Clans file follows the same rule so the
                 // two never disagree about what happened.
-                if (ZNet.instance != null && ZNet.instance.IsServer() && save) { Save(force: true); }
+                if (ZNet.instance != null && ZNet.instance.IsServer() && save) { Save(force: true, wait: true); }
                 ClanServer.OnWorldUnload();
                 Client.ClanClient.OnWorldUnload();
             }

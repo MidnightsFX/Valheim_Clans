@@ -71,8 +71,6 @@ namespace Clans.Server {
             dirtyParties.Clear();
         }
 
-        // ---------------------------------------------------------------- lookups
-
         internal static Party PartyOf(string account) {
             if (account == null || partyOf.TryGetValue(account, out long id) == false) { return null; }
             parties.TryGetValue(id, out Party party);
@@ -138,8 +136,6 @@ namespace Clans.Server {
             entry.RaidLeader = RaidOf(party)?.Leader == entry.Account;
         }
 
-        // ---------------------------------------------------------------- lifecycle
-
         internal static void OnAccountOffline(string account) {
             if (PartyOf(account) != null) {
                 offlineSince[account] = Time.unscaledTime;
@@ -184,8 +180,6 @@ namespace Clans.Server {
                 dirtyParties.Clear();
             }
         }
-
-        // ---------------------------------------------------------------- party requests
 
         private static bool CheckEnabled(ServerRequest request) {
             if (Enabled) { return true; }
@@ -382,8 +376,6 @@ namespace Clans.Server {
             ApiEvents.PartyDisbanded(party.Id);
         }
 
-        // ---------------------------------------------------------------- raids
-
         // A party leader invites another party's leader; their whole party joins as a new squad.
         private static void OnInviteRaid(ServerRequest request) {
             string target = request.Body.ReadString();
@@ -520,8 +512,6 @@ namespace Clans.Server {
             MarkRaid(raid);
             request.Ok();
         }
-
-        // ---------------------------------------------------------------- state pushes
 
         private static void MarkParty(Party party) {
             if (party == null) { return; }

@@ -60,9 +60,14 @@ namespace Clans.UI {
         internal static void OnClick(Button button, UnityAction action) {
             if (button == null) { return; }
             // Replaces the whole event, persistent listeners included: a cloned vanilla button would otherwise
-            // keep calling what the original did.
+            // keep calling what the original did. Vanilla's click sound (ButtonSfx) listens from OnEnable, so it is
+            // switched off and on again to listen to the new event.
+            ButtonSfx sfx = button.GetComponent<ButtonSfx>();
+            bool rewire = sfx != null && sfx.isActiveAndEnabled;
+            if (rewire) { sfx.enabled = false; }
             button.onClick = new Button.ButtonClickedEvent();
             if (action != null) { button.onClick.AddListener(action); }
+            if (rewire) { sfx.enabled = true; }
         }
 
         // Vanilla marks the current tab by disabling its button: it then shows the selected tab sprite and its

@@ -27,6 +27,7 @@ namespace Clans {
         long FindClanByName(string name);
         int GetClanLevel(long clanId);
         int GetMaxClanLevel();
+        bool IsHallLit(long clanId);
         int GetMemberCount(long clanId);
         string GetLeaderId(long clanId);
         bool AreAtWar(long clanA, long clanB);

@@ -107,8 +107,6 @@ namespace Clans.Gameplay {
             zdo.Set(PrivateHash, value);
         }
 
-        // ---------------------------------------------------------------- patches
-
         [HarmonyPatch(typeof(TombStone), "Awake")]
         private static class AwakePatch {
             private static void Postfix(TombStone __instance) {

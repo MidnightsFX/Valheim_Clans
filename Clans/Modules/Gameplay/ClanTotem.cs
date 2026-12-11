@@ -3,7 +3,9 @@ using Clans.Core;
 using Clans.Net;
 using Clans.Server.Model;
 using Clans.Settings;
+using Clans.UI;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Clans.Gameplay {
@@ -39,13 +41,12 @@ namespace Clans.Gameplay {
             if (kind == ClansPrefabs.TotemKind.WorldBoss) { UpdateMist(info); }
             if (view.IsOwner() == false) { return; }
             Totems.SnapToGround(view, transform);
-            // The boss runner also needs to hear that the fight is gone, to stop waves still running here.
-            if (kind == ClansPrefabs.TotemKind.WorldBoss) { boss.Tick(info); }
+            // The boss runner also needs to hear that the fight is gone, to stop waves still running here. A raid gate
+            // whose fight moved to an arena island runs nothing.
+            if (kind == ClansPrefabs.TotemKind.WorldBoss && IsGate(info) == false) { boss.Tick(info); }
         }
 
         private void OnDestroy() => ClearMist();
-
-        // ---------------------------------------------------------------- World Boss spawn mist
 
         private readonly List<GameObject> mist = new List<GameObject>();
         private string mistPoints = "";
@@ -70,8 +71,6 @@ namespace Clans.Gameplay {
             mist.Clear();
             mistPoints = "";
         }
-
-        // ---------------------------------------------------------------- race chests
 
         private bool OffersChests(ActivityInfo info) {
             return kind == ClansPrefabs.TotemKind.RaceStart && info.Type == ActivityType.Race && info.State == ActivityState.Running
@@ -131,8 +130,6 @@ namespace Clans.Gameplay {
             ItemDrop.DropItem(chest, 1, player.transform.position + player.transform.forward + Vector3.up, Quaternion.identity);
         }
 
-        // ---------------------------------------------------------------- hover and use
-
         public string GetHoverName() {
             ActivityInfo info = Info;
             return info == null ? "" : Localization.instance.Localize(Server.ActivityService.Name(info.Type));
@@ -146,9 +143,15 @@ namespace Clans.Gameplay {
             if (info.State == ActivityState.Placed) {
                 if (CanBegin(info)) {
                     text += "\n[<color=yellow><b>$KEY_Use</b></color>] $clans_totem_begin";
+                    if (info.Type == ActivityType.WorldBoss) {
+                        Dictionary<string, int> cost = ClansSettings.Activities.OfferingFor(info.Type, info.Difficulty, info.BossId);
+                        if (cost.Count > 0) { text += "\n" + UiBind.Loc("$clans_activity_offering", string.Join(", ", cost.Select(c => $"{c.Value} {ClientActions.ItemName(c.Key)}"))); }
+                    }
                 } else {
                     text += "\n$clans_totem_waiting";
                 }
+            } else if (OffersArena(info)) {
+                text += "\n[<color=yellow><b>$KEY_Use</b></color>] $clans_arena_enter";
             } else if (info.Type == ActivityType.WorldBoss) {
                 text += "\n" + Localization.instance.Localize("$clans_totem_wave") + $" {Mathf.Max(1, info.Phase)} / {ClansSettings.Activities.WorldBoss.Waves}";
             } else if (info.Type == ActivityType.Race) {
@@ -164,13 +167,27 @@ namespace Clans.Gameplay {
             return info.ClanId == ClanClient.Me.ClanId && ClanClient.HasPermission(ClanPermission.StartActivities);
         }
 
+        // The World Boss totem left in the world once its raid moved to an arena island.
+        private bool IsGate(ActivityInfo info) {
+            return info != null && string.IsNullOrEmpty(info.ArenaKey) == false && view != null && view.IsValid() && view.GetZDO().m_uid != info.Totem;
+        }
+
+        // While the raid is on, its clan's members go through the gate to the arena (again, after dying).
+        private bool OffersArena(ActivityInfo info) {
+            return IsGate(info) && info.ClanId == ClanClient.Me.ClanId && (info.State == ActivityState.Running || info.State == ActivityState.BossPhase);
+        }
+
         public bool Interact(Humanoid user, bool hold, bool alt) {
             if (hold || user != Player.m_localPlayer) { return false; }
             ActivityInfo info = Info;
             if (info == null) { return false; }
             if (OffersChests(info)) { return TakeChest(info, Player.m_localPlayer); }
+            if (OffersArena(info)) {
+                ArenaClient.Enter(info.ArenaKey);
+                return true;
+            }
             if (info.State != ActivityState.Placed || CanBegin(info) == false) { return false; }
-            ActivityActions.Begin(info.Id, result => {
+            ActivityActions.Begin(info, result => {
                 if (result.Ok == false) { ClanNotices.ShowError(result.Message()); }
             });
             return true;

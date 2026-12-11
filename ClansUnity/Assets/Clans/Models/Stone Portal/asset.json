@@ -1,0 +1,308 @@
+{
+  "name": "Stone Portal",
+  "id": "stone-portal",
+  "publisher": "AssetForge",
+  "created": "2026-11-20T21:03:14Z",
+  "description": "A freestanding Norse gateway: two tall rough-hewn grey standing stones carved with vertical rune bands, joined at the top by one heavy flat lintel stone that overhangs both sides, standing on a low round platform of fitted flagstones with two shallow steps up to it; the opening between the stones is empty open air, about twice as tall as it is wide and wide enough for two people side by side; each standing stone is about a quarter as wide as the opening; a carved raven head juts from the middle of the lintel, and a few small rocks and moss patches sit at the stones' feet.",
+  "class": "building",
+  "style": "valheim",
+  "tags": [
+    "building",
+    "clans",
+    "forge",
+    "gate",
+    "norse",
+    "portal",
+    "valheim"
+  ],
+  "height_m": 4.5,
+  "triangles": {
+    "LOD0": 7869,
+    "LOD1": 3885,
+    "LOD2": 1965,
+    "Collider": 96
+  },
+  "variants": [
+    {
+      "name": "dark",
+      "fbx": "StonePortal.fbx",
+      "glb": "StonePortal.glb",
+      "material": "M_StonePortal",
+      "base_color": "Textures/StonePortal_BaseColor.png"
+    }
+  ],
+  "files": {
+    "blend": "StonePortal.blend",
+    "preview": "StonePortal_preview.png",
+    "normal": "Textures/StonePortal_Normal.png"
+  },
+  "material": {
+    "kind": "texture",
+    "name": "M_StonePortal",
+    "normal": "Textures/StonePortal_Normal.png",
+    "filter": "bilinear",
+    "smoothness": 0.15,
+    "metallic": 0.0,
+    "texture_size": 2048,
+    "note": "One material per variant: its own base colour texture and the shared normal map (tangent space, OpenGL +Y)."
+  },
+  "lods": {
+    "LOD0": "full",
+    "LOD1": "about 50%",
+    "LOD2": "about 25%",
+    "Collider": "convex hull, for a mesh collider; not for rendering"
+  },
+  "engines": [
+    "unity",
+    "godot",
+    "unreal"
+  ],
+  "rig": null,
+  "clips": [],
+  "licences": [
+    {
+      "id": "birefnet",
+      "name": "BiRefNet (ZhengPeng7), Comfy-Org repackage",
+      "licence": "MIT",
+      "url": "https://huggingface.co/Comfy-Org/BiRefNet",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "licence": "GPL-2.0-or-later",
+      "url": "https://www.blender.org/about/license/",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "dinov3",
+      "name": "DINOv3 image encoder (dino_v3_L_naf_fp32, used by TRELLIS.2 and Pixal3D)",
+      "licence": "DINOv3 License",
+      "url": "https://ai.meta.com/resources/models-and-libraries/dinov3-license/",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "flux-ae",
+      "name": "FLUX.1 [schnell] autoencoder (ae.safetensors, used by Z-Image Turbo)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-edit-angles",
+      "name": "Qwen-Image-Edit-2511 Multiple-Angles LoRA (fal)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-edit-lightning",
+      "name": "Qwen-Image-Edit-2511 Lightning 4-step LoRA (lightx2v)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-image-edit-2511",
+      "name": "Qwen-Image-Edit 2511 (fp8mixed), Comfy-Org repackage",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-image-vae",
+      "name": "Qwen-Image VAE",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen2.5-vl-7b",
+      "name": "Qwen2.5-VL-7B text encoder (Qwen-Image-Edit)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen3-4b",
+      "name": "Qwen3-4B text encoder (Z-Image Turbo)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Qwen/Qwen3-4B",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "trellis2",
+      "name": "TRELLIS.2-4B, Comfy-Org repackage (native ComfyUI nodes)",
+      "licence": "MIT",
+      "url": "https://huggingface.co/Comfy-Org/TRELLIS.2",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "z-image-turbo",
+      "name": "Z-Image Turbo",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+      "checked": "2026-11-19"
+    }
+  ],
+  "usable_in": {
+    "noncommercial": "yes",
+    "commercial": "yes",
+    "mods": "yes",
+    "packs": "yes",
+    "summary": "Usable in: noncommercial, commercial, mods, packs. Made with AI models; raw AI output may not be protected by copyright."
+  },
+  "ai": {
+    "level": "generated",
+    "concept": "AI-generated image (Z-Image Turbo), edited with Qwen-Image-Edit where recorded",
+    "mesh": "AI-generated from the concept (TRELLIS.2), then reduced in Blender by script",
+    "texture": "baked in Blender from the AI-generated mesh's colours (TRELLIS.2), matched to the concept's colours and painted over (crevices, worn edges) by script",
+    "disclosure": "3D model generated with AI (TRELLIS.2 from a Z-Image Turbo concept), reduced and painted by AssetForge scripts in Blender, with human review at each stage."
+  },
+  "realistic_depiction": false,
+  "human_work": [
+    {
+      "at": "2026-11-20T19:29:55Z",
+      "stage": "01_concept",
+      "version": "v001",
+      "decision": "revise",
+      "pick": "D",
+      "notes": "Remove the raven carving top center. Model style should be changed to more closely match that of valheim",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:32:22Z",
+      "stage": "01_concept",
+      "version": "v002",
+      "decision": "approve",
+      "pick": "A",
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:36:28Z",
+      "stage": "01_concept",
+      "version": "v003",
+      "decision": "pick",
+      "pick": "A",
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:53:00Z",
+      "stage": "02_model",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:56:52Z",
+      "stage": "02_model",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 03_gameready v001",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:58:31Z",
+      "stage": "03_gameready",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T20:40:54Z",
+      "stage": "03_gameready",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 04_paint v001",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T20:41:36Z",
+      "stage": "04_paint",
+      "version": "v001",
+      "decision": "pick",
+      "pick": "C",
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T20:42:02Z",
+      "stage": "04_paint",
+      "version": "v001",
+      "decision": "pick",
+      "pick": "base",
+      "notes": "published to C:\\Users\\carls\\Documents\\projects\\GameDev Resources\\Custom\\Stone Portal",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T20:52:09Z",
+      "stage": "03_gameready",
+      "version": "v001",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 04_paint v002",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T21:03:09Z",
+      "stage": "04_paint",
+      "version": "v002",
+      "decision": "pick",
+      "pick": "C",
+      "notes": "",
+      "by": "user"
+    }
+  ],
+  "brief": {
+    "name": "Stone Portal",
+    "prompt": "A freestanding Norse gateway: two tall rough-hewn grey standing stones carved with vertical rune bands, joined at the top by one heavy flat lintel stone that overhangs both sides, standing on a low round platform of fitted flagstones with two shallow steps up to it; the opening between the stones is empty open air, about twice as tall as it is wide and wide enough for two people side by side; each standing stone is about a quarter as wide as the opening; a carved raven head juts from the middle of the lintel, and a few small rocks and moss patches sit at the stones' feet.",
+    "class": "building",
+    "style": "valheim",
+    "height_m": 4.5,
+    "budget_triangles": 8000,
+    "profile": "mod",
+    "project": "C:\\Users\\carls\\Documents\\projects\\Valheim_Stuff\\Clans",
+    "project_name": "Clans",
+    "engine": "valheim",
+    "engine_version": "6000.0.75f1",
+    "render_pipeline": "",
+    "signoff": {
+      "concept": "user",
+      "model": "agent",
+      "gameready": "agent",
+      "paint": "user",
+      "rig": "agent",
+      "animate": "user",
+      "package": "user"
+    },
+    "profile_source": "detected",
+    "requested_by": "agent:claude-clans",
+    "tags": [
+      "clans",
+      "valheim",
+      "norse",
+      "portal",
+      "gate"
+    ],
+    "gdres_request": null
+  },
+  "forge": {
+    "workspace": "C:\\Users\\carls\\Documents\\projects\\AssetForge\\work\\stone-portal",
+    "stages": {
+      "01_concept": "v003",
+      "02_model": "v001",
+      "03_gameready": "v001",
+      "04_paint": "v002",
+      "07_package": "v001"
+    },
+    "paint_version": "v002"
+  }
+}

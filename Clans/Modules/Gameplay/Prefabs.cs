@@ -6,9 +6,9 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace Clans.Gameplay {
-    // Registers the activity totems, their placer, the race chests, the clan banners and the guild feasts, on every
-    // machine (a dedicated server included: it places placers as bare ZDOs, and every prefab must exist for anyone to
-    // spawn them).
+    // Registers the activity totems, their placer, the race chests, the clan banners, the Guild Hall's pieces (the
+    // kitchen and banquets included) and the Guild Feast effect, on every machine (a dedicated server included: it
+    // places placers as bare ZDOs, and every prefab must exist for anyone to spawn them).
     //
     // Totems are copies of vanilla objects with everything interactive stripped (pieces, wear, item stands,
     // runestones, boss stones and any nested networked child), so they keep the look and nothing else.
@@ -19,7 +19,7 @@ namespace Clans.Gameplay {
         private static readonly string[] WorldBossBases = { "BossStone_Bonemass", "BossStone_Eikthyr", "piece_chest_wood" };
         private static readonly string[] RaceEndBases = { "piece_chest_blackmetal", "piece_chest", "piece_chest_wood" };
         private static readonly string[] ChestBases = { "chest_hildir1", "chest_hildir2", "chest_hildir3" };
-        // The look the start totem has, stood beside the destination's chest so it can be seen from afar.
+        // Beside the destination's chest when the forged finish runestone is not there (a build without the bundle).
         private const string DestinationTotemBase = "BossStone_Eikthyr";
         private const float DestinationTotemGap = 0.3f;
 
@@ -27,17 +27,6 @@ namespace Clans.Gameplay {
         internal const int DestinationHeight = 5;
 
         private static readonly List<CustomItem> chests = new List<CustomItem>();
-
-        // A guild feast and the food its vanilla feast gives, kept for a feast feasts.yaml sets no food for.
-        private sealed class GuildFeastPrefab {
-            internal ClansPrefabs.GuildFeastVariant Variant;
-            internal CustomItem Item;
-            internal float Health;
-            internal float Stamina;
-            internal float Eitr;
-        }
-
-        private static readonly List<GuildFeastPrefab> guildFeasts = new List<GuildFeastPrefab>();
 
         // A clan banner as the hammer offers it: its colour, and the icon it keeps for players outside a clan.
         internal sealed class BannerPiece {
@@ -48,19 +37,12 @@ namespace Clans.Gameplay {
 
         internal static readonly List<BannerPiece> BannerPieces = new List<BannerPiece>();
 
-        internal static bool IsBanner(Piece piece) {
-            if (piece == null) { return false; }
-            foreach (BannerPiece banner in BannerPieces) {
-                if (banner.Piece == piece) { return true; }
-            }
-            return false;
-        }
-
         internal static void Init() {
             PrefabManager.OnVanillaPrefabsAvailable += Register;
             ClansSettings.Changed += ApplyChestSettings;
-            ClansSettings.Changed += ApplyFeastSettings;
             ClanBanner.Init();
+            ClanPieces.Init();
+            GuildFeast.Init();
         }
 
         private static void Register() {
@@ -70,7 +52,10 @@ namespace Clans.Gameplay {
                 GameObject start = MakeTotem(ClansPrefabs.RaceStart, RaceStartBases, keepContainer: false);
                 if (start != null) { start.AddComponent<ClanTotem>(); }
                 GameObject boss = MakeTotem(ClansPrefabs.WorldBoss, WorldBossBases, keepContainer: false);
-                if (boss != null) { boss.AddComponent<ClanTotem>(); }
+                if (boss != null) {
+                    LookLikePortal(boss);
+                    boss.AddComponent<ClanTotem>();
+                }
                 GameObject end = MakeTotem(ClansPrefabs.RaceEnd, RaceEndBases, keepContainer: true);
                 if (end != null) {
                     Container container = end.GetComponentInChildren<Container>(true);
@@ -89,8 +74,7 @@ namespace Clans.Gameplay {
                 }
                 RegisterChests();
                 foreach (ClansPrefabs.BannerVariant variant in ClansPrefabs.Banners) { RegisterBanner(variant); }
-                foreach (ClansPrefabs.GuildFeastVariant variant in ClansPrefabs.GuildFeasts) { RegisterGuildFeast(variant); }
-                ApplyFeastSettings();
+                GuildHall.Register();
             } catch (Exception e) {
                 Logger.LogError($"Could not register the Clans activity prefabs: {e}");
             } finally {
@@ -150,34 +134,50 @@ namespace Clans.Gameplay {
             }
         }
 
-        // A chest is easy to miss: a totem like the start's stands beside it. Only its meshes and colliders are kept,
-        // so it is part of the destination (using it opens the chest). The destination prefab is held inactive, so the
-        // copy wakes only with each destination in the world.
+        // The World Boss gate, and the totem its fight stands on in an arena, is the forged stone portal.
+        private static void LookLikePortal(GameObject totem) {
+            GameObject portal = ClanModels.Add(ClanModels.StonePortal, totem.transform);
+            if (portal == null) { return; }
+            ClanModels.ClearLook(totem, portal);
+            ClanModels.AddPortalSwirl(totem.transform);
+        }
+
+        // A chest is easy to miss: the forged finish runestone stands beside it, or a copy of the start's boss stone
+        // without the bundle. Only meshes and colliders, so it is part of the destination (using it opens the chest).
+        // The destination prefab is held inactive, so the marker wakes only with each destination in the world.
         private static void AddDestinationTotem(GameObject destination) {
-            GameObject source = PrefabManager.Instance.GetPrefab(DestinationTotemBase);
-            if (source == null) {
+            Bounds chest = MeshBounds(destination, destination.transform);
+            GameObject runestone = ClanModels.Add(ClanModels.FinishRunestone, destination.transform);
+            GameObject totem = runestone ?? CopyLook(DestinationTotemBase, destination.transform);
+            if (totem == null) {
                 Logger.LogWarning($"{DestinationTotemBase} does not exist; the race destination has no totem beside it.");
                 return;
             }
-            Bounds chest = MeshBounds(destination, destination.transform);
-            GameObject totem = UnityEngine.Object.Instantiate(source, destination.transform, false);
             totem.name = "Clans_DestinationTotem";
             totem.transform.localPosition = Vector3.zero;
-            totem.transform.localRotation = Quaternion.identity;
-            foreach (ZNetView child in totem.GetComponentsInChildren<ZNetView>(true)) {
-                if (child.gameObject != totem) { UnityEngine.Object.DestroyImmediate(child.gameObject); }
-            }
-            // Last first, so a component another one needs goes after it.
-            MonoBehaviour[] behaviours = totem.GetComponentsInChildren<MonoBehaviour>(true);
-            for (int i = behaviours.Length - 1; i >= 0; i--) {
-                if (behaviours[i] != null) { UnityEngine.Object.DestroyImmediate(behaviours[i]); }
-            }
-            foreach (Rigidbody body in totem.GetComponentsInChildren<Rigidbody>(true)) { UnityEngine.Object.DestroyImmediate(body); }
+            // The runestone's carved face is on its +z side and the chest opens on -z; turned, both face the same way.
+            totem.transform.localRotation = runestone != null ? Quaternion.Euler(0f, 180f, 0f) : Quaternion.identity;
 
             // Edge to edge with the chest, a little apart, and within the ground the placer clears (ClansPrefabs.Footprint).
             Bounds marker = MeshBounds(totem, destination.transform);
             float shift = Mathf.Clamp(chest.min.x - DestinationTotemGap - marker.max.x, -2f, -0.8f);
             totem.transform.localPosition = new Vector3(shift, 0f, 0f);
+        }
+
+        private static GameObject CopyLook(string sourceName, Transform parent) {
+            GameObject source = PrefabManager.Instance.GetPrefab(sourceName);
+            if (source == null) { return null; }
+            GameObject copy = UnityEngine.Object.Instantiate(source, parent, false);
+            foreach (ZNetView child in copy.GetComponentsInChildren<ZNetView>(true)) {
+                if (child.gameObject != copy) { UnityEngine.Object.DestroyImmediate(child.gameObject); }
+            }
+            // Last first, so a component another one needs goes after it.
+            MonoBehaviour[] behaviours = copy.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int i = behaviours.Length - 1; i >= 0; i--) {
+                if (behaviours[i] != null) { UnityEngine.Object.DestroyImmediate(behaviours[i]); }
+            }
+            foreach (Rigidbody body in copy.GetComponentsInChildren<Rigidbody>(true)) { UnityEngine.Object.DestroyImmediate(body); }
+            return copy;
         }
 
         // The box an object's meshes fill, in another's space. Read from the meshes: the renderers of an inactive
@@ -220,66 +220,8 @@ namespace Clans.Gameplay {
             banner.Piece.m_description = "$clans_banner_description";
             banner.PiecePrefab.AddComponent<ClanBanner>();
             PieceManager.Instance.AddPiece(banner);
+            ClanPieces.Add(banner.Piece, () => ClanBanner.CanBuild, _ => null, protect: false);
             BannerPieces.Add(new BannerPiece { Piece = banner.Piece, Variant = variant, VanillaIcon = banner.Piece.m_icon });
-        }
-
-        // A copy of the vanilla feast (the placed one, which is an item too, so the food it gives survives a relog) under
-        // its own name, so it is a food of its own beside the vanilla feast. It cannot be packed up, so it never turns
-        // back into the vanilla feast it was made from; GuildFeast clears it away instead.
-        private static void RegisterGuildFeast(ClansPrefabs.GuildFeastVariant variant) {
-            GameObject vanilla = PrefabManager.Instance.GetPrefab(variant.Base);
-            if (vanilla == null || vanilla.GetComponent<Feast>() == null || vanilla.GetComponent<ItemDrop>() == null) {
-                Logger.LogInfo($"This game has no {variant.Base}; the {variant.Biome} guild feast is not offered.");
-                return;
-            }
-            CustomItem item = new CustomItem(variant.Prefab, variant.Base);
-            if (item.ItemDrop == null) {
-                Logger.LogError($"Could not copy {variant.Base} for the {variant.Biome} guild feast.");
-                return;
-            }
-            ItemDrop.ItemData.SharedData shared = item.ItemDrop.m_itemData.m_shared;
-            GuildFeastPrefab feast = new GuildFeastPrefab {
-                Variant = variant,
-                Item = item,
-                Health = shared.m_food,
-                Stamina = shared.m_foodStamina,
-                Eitr = shared.m_foodEitr,
-            };
-            shared.m_name = variant.Name;
-            shared.m_description = "$clans_feast_description";
-            Piece piece = item.ItemPrefab.GetComponent<Piece>();
-            if (piece != null) {
-                piece.m_name = variant.Name;
-                piece.m_description = "$clans_feast_description";
-                piece.m_canBeRemoved = false;
-                piece.m_resources = new Piece.Requirement[0];
-            }
-            item.ItemPrefab.AddComponent<GuildFeast>();
-            ItemManager.Instance.AddItem(item);
-            guildFeasts.Add(feast);
-        }
-
-        // Food strength and duration follow feasts.yaml, including the server's copy once it arrives.
-        private static void ApplyFeastSettings() {
-            FeastsSettings settings = ClansSettings.Feasts;
-            foreach (GuildFeastPrefab feast in guildFeasts) {
-                GuildFeastDef def = settings.Find(feast.Variant.Biome);
-                ApplyFood(feast.Item.ItemDrop, feast, def, settings.FoodMinutes);
-                GameObject live = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(feast.Variant.Prefab) : null;
-                ItemDrop liveDrop = live != null ? live.GetComponent<ItemDrop>() : null;
-                if (liveDrop != null && liveDrop != feast.Item.ItemDrop) { ApplyFood(liveDrop, feast, def, settings.FoodMinutes); }
-            }
-        }
-
-        // The food feasts.yaml sets, or the vanilla feast's when it sets none.
-        private static void ApplyFood(ItemDrop drop, GuildFeastPrefab feast, GuildFeastDef def, int minutes) {
-            if (drop == null) { return; }
-            ItemDrop.ItemData.SharedData shared = drop.m_itemData.m_shared;
-            bool configured = def != null && def.GivesFood;
-            shared.m_food = configured ? def.Health : feast.Health;
-            shared.m_foodStamina = configured ? def.Stamina : feast.Stamina;
-            shared.m_foodEitr = configured ? def.Eitr : feast.Eitr;
-            shared.m_foodBurnTime = Mathf.Max(1, minutes) * 60f;
         }
 
         private static void RegisterChests() {

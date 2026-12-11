@@ -1,8 +1,8 @@
 Clans
 
-Guilds for Valheim, inspired by the guilds of Guild Wars. A clan has its own emblem to fly on banners, ranks its leader shapes, a shared treasury and storage, weekly clan activities and a clan level that unlocks upgrades.
+Clans for Valheim, inspired by the guilds of Guild Wars. A Guild Hall your clan builds in the world, member ranks, clan activities, shared storage and party support.
 
-Around that, Clans adds what several large groups need to share one server, whether they play together or against each other: parties and raids, shared skill experience, clan wars, chat channels, clan-only map sharing and tombstones that only your clan can open.
+Around that, Clans adds what several large groups need to share one server, whether they play together or against each other: parties and raids, clan wars, chat channels, clan-only map sharing and tombstones that only your clan can open.
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanLandingPage.png?raw=true[/img]
 
@@ -20,18 +20,18 @@ Install with a mod manager, or put [font=Courier New]Clans.dll[/font] in [font=C
 
 [size=5][b]The Clans window[/b][/size]
 
-Open it with the [b]Clan[/b] button in the row of round buttons at the top right of the inventory. The vanilla PvP toggle moves into the window's header. If another mod replaces the inventory screen (such as Auga), set a hotkey for the window in the client settings instead.
+Open it with the [b]Clan[/b] button in the row of round buttons at the top right of the inventory. The vanilla PvP toggle moves into the window's header. With Auga, the Clan button is in the row of buttons under your character's name instead, and the PvP toggle stays in Auga's PvP tab. If another mod replaces the inventory screen, set a hotkey for the window in the client settings instead.
 
 [list]
 [*][b]Without a clan[/b], the window lists the server's clans so you can apply to one, or found your own for a fee.[/*]
-[*][b]In a clan[/b], it has the Overview, Level, Members, War, Activities, Storage and Party tabs.[/*]
+[*][b]In a clan[/b], it has the Overview, Members, War, Activities, Storage, Hall and Party tabs (Hall only with Eternal Hall on the server).[/*]
 [/list]
 
 
 [size=5][b]Parties and raids[/b][/size]
 
 [list]
-[*][b]Parties of up to five.[/b] Party members share part of the skill experience they gain, show on each other's map and cannot hurt each other, even with PvP on.[/*]
+[*][b]Parties of up to five.[/b] Party members show on each other's map and cannot hurt each other, even with PvP on.[/*]
 [*][b]Raids[/b] join up to four parties under one raid leader, who can move members between squads.[/*]
 [*][b]Invite from the Party tab.[/b] Pick from the players nearby, your clanmates or everyone online, or search by name.[/*]
 [*][b]Invitations[/b] pop up as a notice on the HUD and wait at the top of the inventory screen until you accept or decline them.[/*]
@@ -65,9 +65,24 @@ Pick a background shape in a colour, then a symbol on top: a rune in a second co
 
 [size=4][b]Treasury and storage[/b][/size]
 
-Members donate coins to the treasury, which pays for storage tabs, clan levels and guild feasts. Shared storage tabs are bought from the treasury, and a later upgrade gives every member a personal tab too. Storage opens from anywhere and goes wherever its clan goes, so the server decides which items may be stored.
+The treasury lives in the [b]Guild Coffer[/b], a chest in your Guild Hall: open it and the treasury shows as coins to put in or, if your rank may, take out. Away from home, the [b]Clan coffer[/b] button on Haldor's, Hildir's and the Bog Witch's store does the same.
 
+Clan storage opens at the [b]Guild Chests[/b] in your lit hall, and every Guild Chest opens the same tabs. The hall's level gives the shared tabs, and from level 3 a personal tab for every member. What you store stays at the hall; the Storage tab of the Clans window only lets items be taken out, and the panel says what clan storage takes. With clan storage turned off on the server, the treasury still works.
+
+[b]A Guild Chest[/b]
+[img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildChest.png?raw=true[/img]
+[b]The Guild Coffer[/b]
+[img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildCoffer.png?raw=true[/img]
+[b]Storage tab[/b]
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanStorage.png?raw=true[/img]
+
+[size=4][b]Hall island[/b][/size]
+
+With Eternal Hall installed, a clan can also own a hall island: an island of its own beyond the edge of the world, in the biome it chooses. A rank allowed to buy the hall goes to Hildir and uses her alt-use (Shift + E) to open the Hall tab, where the islands are for sale for treasury coins. A clan has one hall, and gives it back when it disbands.
+
+Every member can then teleport to the island from the Hall tab, and back again with Return or the island's monument, which brings them to where they left from (or to their spawn point). The server decides what players may carry each way: only weapons, armor, tools, food and potions; anything a portal takes; or everything.
+
+[img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/HallTab.png?raw=true[/img]
 
 [size=4][b]Wars[/b][/size]
 
@@ -84,14 +99,14 @@ Only a tombstone's owner and their clanmates can open it, so nobody can loot a p
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/War3.png?raw=true[/img]
 
-[size=4][b]Weekly activities[/b][/size]
+[size=4][b]Clan activities[/b][/size]
 
-Each clan can run each activity once a week, on Easy, Normal or Hard, for clan experience, treasury coins and rewards for everyone who took part.
+A clan starts an activity at its lit Guild Hearth (alt-use on the hearth), on Easy, Normal or Hard, with an offering, and runs one of each at a time. There are no weekly lockouts: a clan runs them as often as it can pay. Each pays out clan experience, treasury coins and rewards for everyone who took part.
 
 [list]
 [*][b]Trophy Hunt:[/b] hunt the creatures your clan is given, bosses included. Every member's kills count.[/*]
-[*][b]Race:[/b] carry chests from a start totem to a destination far away. Carts and ships may carry them, portals may not.[/*]
-[*][b]World Boss Battles:[/b] hold a totem against waves from the portals around it, then defeat a much stronger boss.[/*]
+[*][b]Race:[/b] carry chests from a start totem to a destination far away, a chest beside a finish runestone. Carts and ships may carry them, portals may not.[/*]
+[*][b]World Boss Battles:[/b] a raid gate, a stone portal, appears in the boss's biome. The clan gathers there, and a rank allowed to start activities makes the offering (the boss's trophy and coins) to begin. With Eternal Hall, everyone at the gate is sent to an arena island for that biome (without it, the fight is at the gate); members can go through the gate again while the fight runs, and the island's monument brings them back. Nothing can be built on an arena. The boss comes first, and a new wave arrives every few minutes for as long as it stands, so the raid is a race against the swarm. Its death ends the fight.[/*]
 [/list]
 
 Party and raid members roll Need, Greed or Pass for an activity's magic item rewards (with Item Favorite Framework and Epic Loot). The activity tracker under the minimap shows how your clan's activities are going.
@@ -107,7 +122,7 @@ Global ([font=Courier New]/g[/font]), Clan ([font=Courier New]/c[/font]), Party 
 
 [size=4][b]Movable HUD[/b][/size]
 
-Drag the party frame, the activity tracker and the chat panel wherever you like, with the Layout button in the window header.
+Drag the party frame, the activity tracker and the chat panel wherever you like, with the Layout button in the window header. They may hang past the edge of a small screen; the client setting Keep HUD On Screen keeps them wholly on it.
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/LayoutAdjust.png?raw=true[/img]
 
@@ -119,44 +134,38 @@ Drag the party frame, the activity tracker and the chat panel wherever you like,
 [/list]
 
 
-[size=5][b]Clan levels[/b][/size]
+[size=5][b]The Guild Hall[/b][/size]
 
-Clans earn experience from activities and wars, but never level up by themselves. Once a clan has the experience, its members hand in the resources from the Level tab, and a rank allowed to upgrade the clan pays the coins from the treasury.
+A clan's home is its [b]Guild Hall[/b]: the ground around its [b]Guild Hearth[/b], a hearth a rank allowed to tend it builds wherever the clan settles (one per clan, not too close to another clan's). The hearth burns by itself, and the hall stands, while enough building and the crafting stations its level asks for stand around it. Build too little, or take a station away, and the fire goes out: the hall's chests, coffer and kitchen close until it burns again. A clan's level is its hall's.
 
-[img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanLevel.png?raw=true[/img]
+[img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildHall.png?raw=true[/img]
 
-What each level gives and costs, by default. The XP share is the part of each skill gain that clanmates in the same party receive.
+Members raise the hall by putting what its next level asks for into the fire (use the hearth, or use an item on it). It rises once everything is in, the treasury holds the level's coins and the next level's building stands around the hearth. The hearth tells members what is still missing. Server admins can also ask for the clan experience activities and wars give.
 
-[list]
-[*][b]Level 1[/b] - 0 clan XP, 10 members, 25% XP share within 50 m. Unlocks the 1st storage tab and the Meadows feast.[/*]
-[*][b]Level 2[/b] - 1,000 clan XP, 12 members, 27% XP share within 55 m. Unlocks the 2nd storage tab and the Black Forest feast. Costs 250 coins, 200 Wood, 150 Stone, 50 Resin, 20 Deer hide.[/*]
-[*][b]Level 3[/b] - 2,500 clan XP, 15 members, 30% XP share within 60 m. Unlocks the personal storage tab and the Swamp and Ocean feasts. Costs 500 coins, 150 Fine wood, 100 Core wood, 30 Bronze, 10 Troll hide.[/*]
-[*][b]Level 4[/b] - 5,000 clan XP, 18 members, 32% XP share within 65 m. Unlocks the 3rd storage tab and the Mountain feast. Costs 1,000 coins, 100 Ancient bark, 50 Iron, 20 Guck, 20 Withered bone.[/*]
-[*][b]Level 5[/b] - 8,500 clan XP, 20 members, 35% XP share at any distance. Unlocks the Plains feast. Costs 1,500 coins, 50 Silver, 30 Wolf pelt, 50 Obsidian, 20 Crystal.[/*]
-[*][b]Level 6[/b] - 13,000 clan XP, 25 members, 37% XP share at any distance. Unlocks the 4th storage tab and the Mistlands feast. Costs 2,500 coins, 50 Black metal, 50 Linen thread, 30 Tar, 15 Lox pelt.[/*]
-[*][b]Level 7[/b] - 19,000 clan XP, 30 members, 40% XP share at any distance. Costs 3,500 coins, 100 Yggdrasil wood, 30 Refined eitr, 40 Carapace, 10 Black core.[/*]
-[*][b]Level 8[/b] - 26,000 clan XP, 35 members, 42% XP share at any distance. Unlocks the 5th storage tab and the Ashlands feast. Costs 5,000 coins, 100 Blackwood, 30 Flametal, 30 Asksvin hide, 40 Ceramic plate.[/*]
-[*][b]Level 9[/b] - 35,000 clan XP, 40 members, 45% XP share at any distance. Costs 7,500 coins, 60 Flametal, 50 Charred bone, 10 Morgen sinew, 60 Refined eitr.[/*]
-[*][b]Level 10[/b] - 50,000 clan XP, 50 members, 50% XP share at any distance. Unlocks the Deep North feast. Costs 10,000 coins, 100 Flametal, 20 Black core, 5 Morgen heart, 80 Ceramic plate.[/*]
-[/list]
+[img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildHearth.png?raw=true[/img]
 
-[size=4][b]Guild feasts[/b][/size]
+Offerings not yet spent on a level are never lost. If the hearth is taken down, they spill out where it stood; if it vanished while the server was off, or the clan disbands, they go to the leader's mailbox.
 
-A member sets out a guild feast from the Level tab, right in front of them. It is a stronger copy of a vanilla biome feast that anyone may eat from, clan or not, as often as the game allows, until it is cleared away after half an hour. Each costs its biome's cooked meats and crops plus coins, paid by the member, or by the clan's treasury and shared storage when their rank allows it.
-
-Health / stamina / eitr each feast gives, and the clan level it needs:
+What each level asks for and gives, by default:
 
 [list]
-[*][b]Meadows[/b] (level 1) - 40 / 40 / 5[/*]
-[*][b]Black Forest[/b] (level 2) - 40 / 40 / 10[/*]
-[*][b]Swamp[/b] (level 3) - 40 / 40 / 15[/*]
-[*][b]Ocean[/b] (level 3) - 50 / 50 / 20[/*]
-[*][b]Mountain[/b] (level 4) - 50 / 50 / 25[/*]
-[*][b]Plains[/b] (level 5) - 60 / 60 / 30[/*]
-[*][b]Mistlands[/b] (level 6) - 70 / 70 / 38[/*]
-[*][b]Ashlands[/b] (level 8) - 80 / 80 / 43[/*]
-[*][b]Deep North[/b] (level 10) - 90 / 90 / 48[/*]
+[*][b]Level 1[/b] - Building: 500 pieces within 30 m, workbench, forge. 10 members, 1 shared tab.[/*]
+[*][b]Level 2[/b] - Building: 700 pieces within 32 m, + cauldron. Offering: 200 Wood, 150 Stone, 50 Resin, 20 Deer hide, 250 coins. 12 members, 2 shared tabs.[/*]
+[*][b]Level 3[/b] - Building: 900 pieces within 35 m, + stonecutter. Offering: 150 Fine wood, 100 Core wood, 30 Bronze, 10 Troll hide, 500 coins. 15 members, 2 shared tabs and a personal tab.[/*]
+[*][b]Level 4[/b] - Building: 1,200 pieces within 38 m, + artisan table. Offering: 100 Ancient bark, 50 Iron, 20 Guck, 20 Withered bone, 1,000 coins. 18 members, 3 shared tabs.[/*]
+[*][b]Level 5[/b] - Building: 1,500 pieces within 40 m, + spinning wheel. Offering: 50 Silver, 30 Wolf pelt, 50 Obsidian, 20 Crystal, 1,500 coins. 20 members, 3 shared tabs.[/*]
+[*][b]Level 6[/b] - Building: 1,900 pieces within 43 m, + black forge. Offering: 50 Black metal, 50 Linen thread, 30 Tar, 15 Lox pelt, 2,500 coins. 25 members, 4 shared tabs.[/*]
+[*][b]Level 7[/b] - Building: 2,400 pieces within 46 m, + galdr table. Offering: 100 Yggdrasil wood, 30 Refined eitr, 40 Carapace, 10 Black core, 3,500 coins. 30 members, 4 shared tabs.[/*]
+[*][b]Level 8[/b] - Building: 3,000 pieces within 49 m. Offering: 100 Blackwood, 30 Flametal, 30 Asksvin hide, 40 Ceramic plate, 5,000 coins. 35 members, 5 shared tabs.[/*]
+[*][b]Level 9[/b] - Building: 3,800 pieces within 52 m. Offering: 60 Flametal, 50 Charred bone, 10 Morgen sinew, 60 Refined eitr, 7,500 coins. 40 members, 5 shared tabs.[/*]
+[*][b]Level 10[/b] - Building: 5,000 pieces within 55 m. Offering: 100 Flametal, 20 Black core, 5 Morgen heart, 80 Ceramic plate, 10,000 coins. 50 members, 5 shared tabs.[/*]
 [/list]
+
+[size=4][b]Feasts in the hall[/b][/size]
+
+Any feast set out inside your lit hall serves 10 plus 2 for every clan member, so the clan's food goes further. Clan members who eat from it there also get the [b]Guild Feast[/b] effect: more health, stamina and eitr (+5 each at level 1, more as the hall rises), for one minute per point of your comfort at level 1, up to two and a half at level 10. Eat somewhere cosy. Anyone else eats it as a plain feast.
+
+[b]Guild Banquets[/b] are the grind for the best of it. A [b]Guild Kitchen[/b], a cauldron only your lit hall can use, cooks one banquet per biome from three of that biome's vanilla feasts and plenty of its other food. Set out with the serving tray, a banquet feeds a Guild Feast twice as strong, for half as long again.
 
 
 [size=5][b]Clan banners[/b][/size]
@@ -172,22 +181,28 @@ The YAML files live in [font=Courier New]BepInEx/config/Clans/[/font]. The serve
 
 [list]
 [*][b][font=Courier New]ranks.yaml[/font][/b] - The ranks and permissions a newly founded clan starts with.[/*]
-[*][b][font=Courier New]levels.yaml[/font][/b] - Each clan level: the experience needed, member limit, upgrade cost and clanmate XP share.[/*]
+[*][b][font=Courier New]levels.yaml[/font][/b] - Each Guild Hall level: the building, offering and coins it needs, and its members, storage tabs and Guild Feast.[/*]
 [*][b][font=Courier New]emblems.yaml[/font][/b] - The emblem backgrounds, symbols and colours players can pick from.[/*]
-[*][b][font=Courier New]storage.yaml[/font][/b] - The price and clan level of each storage tab, and which items may be stored.[/*]
-[*][b][font=Courier New]activities.yaml[/font][/b] - The weekly activities: difficulty, targets, bosses and rewards.[/*]
-[*][b][font=Courier New]feasts.yaml[/font][/b] - The guild feasts offered: the clan level each needs, its food and its cost.[/*]
+[*][b][font=Courier New]storage.yaml[/font][/b] - Which items may be stored.[/*]
+[*][b][font=Courier New]activities.yaml[/font][/b] - The activities: offerings, difficulty, targets, bosses, raid waves and rewards.[/*]
+[*][b][font=Courier New]banquets.yaml[/font][/b] - The Guild Banquets: what each is cooked from, and how strong and long its Guild Feast is.[/*]
 [/list]
 
 
 [size=5][b]Compatibility[/b][/size]
 
 [list]
+[*][b]Eternal Hall:[/b] hall islands a clan buys from Hildir and teleports to, and the arena islands World Boss raids are fought on.[/*]
 [*][b]Epic Loot:[/b] magic item rewards, item tooltips in chat, and shared bounties.[/*]
-[*][b]Star Level System, Epic Loot and Valheim Fortress[/b] are all needed for the World Boss Battles activity.[/*]
+[*][b]Star Level System, Epic Loot and Valheim Fortress[/b] are all needed for World Boss raids; Valheim Fortress 0.41 or newer brings the boss first and the timed waves.[/*]
 [*][b]Item Favorite Framework:[/b] Need / Greed / Pass rolls for activity loot.[/*]
 [*][b]My Little UI:[/b] its item links show in the Clans chat.[/*]
 [*][b]Chatter:[/b] Clans chat lines go into Chatter's window.[/*]
-[*][b]Auga:[/b] open the Clans window with its hotkey, since Auga replaces the inventory screen.[/*]
+[*][b]Auga:[/b] the Clan and activity tracker buttons sit in the row under your character's name, and the Clans window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns the look off). With an older Auga, open the Clans window with its hotkey.[/*]
 [*][b]Not compatible[/b] with Smoothbrain's Groups and Guilds mods, which do the same job.[/*]
 [/list]
+
+
+[size=5][b]For mod authors[/b][/size]
+
+Other mods can ask Clans who is in which clan, party and raid, each clan's level, and each member's rank and rights. On the server they can also add and take a clan's treasury coins and storage items, and hear about joins, leaves, rank changes and level ups as they happen. A one-file soft-dependency shim and the full reference are in the Clans repository, under [font=Courier New]ClansAPI/[/font] and [font=Courier New]docs/API.md[/font].

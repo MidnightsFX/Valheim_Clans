@@ -23,8 +23,9 @@ namespace Clans.Settings {
                         ClanPermission.ManageApplications, ClanPermission.Invite, ClanPermission.Kick,
                         ClanPermission.Promote, ClanPermission.Demote, ClanPermission.EditInfo,
                         ClanPermission.EditEmblem, ClanPermission.ManageWar, ClanPermission.StartActivities,
-                        ClanPermission.UpgradeStorage, ClanPermission.StorageDeposit, ClanPermission.StorageWithdraw,
-                        ClanPermission.TreasuryDonate, ClanPermission.UpgradeClan, ClanPermission.ClanFeasts } },
+                        ClanPermission.StorageDeposit, ClanPermission.StorageWithdraw,
+                        ClanPermission.TreasuryDonate, ClanPermission.UpgradeClan,
+                        ClanPermission.ClanHall } },
                     new RankTemplate { Name = "$clans_rank_respected", Permissions = new List<ClanPermission> {
                         ClanPermission.ManageApplications, ClanPermission.Invite, ClanPermission.StorageDeposit,
                         ClanPermission.StorageWithdraw, ClanPermission.TreasuryDonate } },

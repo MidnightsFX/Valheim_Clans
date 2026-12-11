@@ -15,8 +15,6 @@ namespace Clans.Client {
         internal static bool Welcomed { get; private set; }
         internal static string MyAccount { get; private set; } = "";
         internal static ModPresence.Capability ServerCapabilities { get; private set; }
-        internal static long PeriodStartUtc { get; private set; }
-        internal static long PeriodEndUtc { get; private set; }
         // Server UTC minus local UTC, so countdowns follow the server's clock.
         private static long serverClockOffset;
 
@@ -27,6 +25,7 @@ namespace Clans.Client {
         internal static ClanDetailInfo MyClan { get; private set; }
 
         internal static int DirectoryVersion { get; private set; }
+        internal static bool HasDirectory { get; private set; }
         internal static int RosterVersion { get; private set; }
 
         internal static event Action DirectoryChanged;
@@ -50,12 +49,13 @@ namespace Clans.Client {
             ClanNet.RegisterClient(Op.Pong, OnPong);
             RewardClient.Init();
             PartyClient.Init();
-            SkillShareClient.Init();
             ClanStorageClient.Init();
             ActivityClient.Init();
             ChatClient.Init();
             ClanMap.Init();
             BountyShare.Init();
+            ClanHallClient.Init();
+            ArenaClient.Init();
         }
 
         internal static long ServerNow => DateTimeOffset.UtcNow.ToUnixTimeSeconds() + serverClockOffset;
@@ -73,7 +73,6 @@ namespace Clans.Client {
             }
             RewardClient.Tick(dt);
             PartyClient.Tick();
-            SkillShareClient.Tick(dt);
             ClanStorageClient.Tick(dt);
             Gameplay.RaceChests.Tick(dt);
             ActivityPins.Tick(dt);
@@ -99,11 +98,11 @@ namespace Clans.Client {
             Me = new MyAccountInfo();
             MyClan = null;
             DirectoryVersion = 0;
+            HasDirectory = false;
             RosterVersion = 0;
             ClanRequests.Reset();
             RewardClient.Reset();
             PartyClient.Reset();
-            SkillShareClient.Reset();
             ClanStorageClient.Reset();
             ActivityClient.Reset();
             ActivityPins.Reset();
@@ -111,8 +110,8 @@ namespace Clans.Client {
             ClanMap.Reset();
             BountyShare.Reset();
             BountyPins.Reset();
+            ClanHallClient.Reset();
             PlayerMap.Reset();
-            WeeklyClock.DebugOffsetSeconds = 0;
             // Other mods' cached answers are now stale: nobody is in a clan until the next world says otherwise.
             ApiEvents.RaiseChanged();
         }
@@ -125,8 +124,6 @@ namespace Clans.Client {
                 helloTimer = 0f;
             }
         }
-
-        // ---------------------------------------------------------------- lookups
 
         internal static ClanSummary Clan(long id) {
             if (id == 0) { return null; }
@@ -160,14 +157,10 @@ namespace Clans.Client {
 
         internal static bool HasPermission(ClanPermission permission) => Me != null && Me.Permissions.Has(permission);
 
-        // ---------------------------------------------------------------- handlers
-
         private static void OnWelcome(uint reqId, ZPackage body) {
             int proto = body.ReadInt();
             MyAccount = body.ReadString();
             long serverNow = body.ReadLong();
-            PeriodStartUtc = body.ReadLong();
-            PeriodEndUtc = body.ReadLong();
             ServerCapabilities = (ModPresence.Capability)body.ReadInt();
             serverClockOffset = serverNow - DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             // A retried hello can be welcomed twice; the status is shown once.
@@ -189,6 +182,7 @@ namespace Clans.Client {
             Wars.Clear();
             int wars = body.ReadInt();
             for (int i = 0; i < wars; i++) { Wars.Add(WarSummary.Read(body)); }
+            HasDirectory = true;
             Raise(DirectoryChanged);
         }
 

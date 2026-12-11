@@ -1,6 +1,7 @@
 using Clans.Core;
 using Clans.Net;
 using Clans.Server.Model;
+using Clans.Settings;
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
@@ -12,8 +13,6 @@ namespace Clans.Client {
         internal static readonly List<ActivityInfo> Active = new List<ActivityInfo>();
         // Creature prefabs any running hunt is after, so creature owners only report deaths that matter.
         internal static readonly HashSet<string> HuntTargets = new HashSet<string>();
-        internal static long PeriodStartUtc { get; private set; }
-        internal static long PeriodEndUtc { get; private set; }
         // True once the server has sent the list this session, so an activity missing from it is really over.
         internal static bool Received { get; private set; }
 
@@ -26,8 +25,6 @@ namespace Clans.Client {
         internal static void Reset() {
             Active.Clear();
             HuntTargets.Clear();
-            PeriodStartUtc = 0;
-            PeriodEndUtc = 0;
             Received = false;
         }
 
@@ -38,16 +35,7 @@ namespace Clans.Client {
             return clan == 0 ? null : Active.Find(a => a.ClanId == clan && a.Type == type);
         }
 
-        // Whether this player's clan already started this activity this week.
-        internal static bool LockedOut(ActivityType type) {
-            ClanDetailInfo clan = ClanClient.MyClan;
-            return clan != null && clan.Lockouts.TryGetValue(type, out long start) && start == PeriodStartUtc;
-        }
-
         private static void OnState(uint reqId, ZPackage body) {
-            PeriodStartUtc = body.ReadLong();
-            PeriodEndUtc = body.ReadLong();
-            WeeklyClock.DebugOffsetSeconds = body.ReadLong();
             Active.Clear();
             HuntTargets.Clear();
             int count = body.ReadInt();
@@ -63,8 +51,6 @@ namespace Clans.Client {
             Received = true;
             Changed?.Invoke();
         }
-
-        // ---------------------------------------------------------------- hunt kills
 
         // Runs where the creature dies (on its owner). Reports deaths of hunted creatures with every player who
         // hurt them; the server works out which clans, if any, each counts for.
@@ -112,14 +98,36 @@ namespace Clans.Client {
     }
 
     internal static class ActivityActions {
-        internal static void Start(ActivityType type, int difficulty, string bossId, Action<NetResult> done = null) =>
-            ClanRequests.Send(Op.StartActivity, pkg => { pkg.Write((byte)type); pkg.Write(difficulty); pkg.Write(bossId ?? ""); }, done);
+        // The offering leaves the player's inventory first, as donations do; a refusal gives it back.
+        internal static void Start(ActivityType type, int difficulty, string bossId, Action<NetResult> done = null) {
+            Dictionary<string, int> offering = type == ActivityType.WorldBoss ? new Dictionary<string, int>() : ClansSettings.Activities.OfferingFor(type, difficulty, bossId);
+            if (ClientActions.TakeItems(offering) == false) {
+                done?.Invoke(new NetResult(false, "$clans_err_missing_items", null, null));
+                return;
+            }
+            ClanRequests.Send(Op.StartActivity, pkg => { pkg.Write((byte)type); pkg.Write(difficulty); pkg.Write(bossId ?? ""); }, result => {
+                if (result.Ok == false && result.TimedOut == false) { ClientActions.RefundItems(offering); }
+                done?.Invoke(result);
+            });
+        }
 
         internal static void Cancel(long id, Action<NetResult> done = null) =>
             ClanRequests.Send(Op.CancelActivity, pkg => pkg.Write(id), done);
 
-        internal static void Begin(long id, Action<NetResult> done = null) =>
-            ClanRequests.Send(Op.BeginActivity, pkg => pkg.Write(id), done);
+        // A World Boss's offering is made here, at its raid gate, as the fight begins.
+        internal static void Begin(ActivityInfo info, Action<NetResult> done = null) {
+            Dictionary<string, int> offering = info.Type == ActivityType.WorldBoss
+                ? ClansSettings.Activities.OfferingFor(info.Type, info.Difficulty, info.BossId)
+                : new Dictionary<string, int>();
+            if (ClientActions.TakeItems(offering) == false) {
+                done?.Invoke(new NetResult(false, "$clans_err_missing_items", null, null));
+                return;
+            }
+            ClanRequests.Send(Op.BeginActivity, pkg => pkg.Write(info.Id), result => {
+                if (result.Ok == false && result.TimedOut == false) { ClientActions.RefundItems(offering); }
+                done?.Invoke(result);
+            });
+        }
 
         // Answered with the chest's serial number (an int in Extra).
         internal static void TakeRaceChest(long id, Action<NetResult> done) =>

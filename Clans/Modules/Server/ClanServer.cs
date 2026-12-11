@@ -13,16 +13,16 @@ namespace Clans.Server {
             ClanNet.RegisterServer(Op.Hello, OnHello);
             ClanNet.RegisterServer(Op.Ping, OnPing);
             ClanService.Register();
-            LevelService.Register();
+            HearthService.Register();
             MailboxService.Register();
             PartyService.Register();
-            XpShareService.Register();
             WarService.Register();
             StorageService.Register();
             ActivityService.Register();
             ChatService.Register();
             PositionRelay.Register();
             BountyRelay.Register();
+            HallService.Register();
             LootRolls.Init();
         }
 
@@ -46,11 +46,14 @@ namespace Clans.Server {
             StorageService.Housekeeping(now);
             ActivityService.Housekeeping(now, HousekeepingSeconds);
             BountyRelay.Housekeeping(now);
+            HallService.Housekeeping(now);
+            HearthService.Housekeeping(now);
         }
 
         internal static void OnStateLoaded() {
             ClanService.OnStateLoaded();
             ActivityService.OnStateLoaded();
+            HearthService.OnStateLoaded();
             BountyRelay.OnStateLoaded();
             Broadcaster.MarkAll();
         }
@@ -61,13 +64,15 @@ namespace Clans.Server {
             Broadcaster.Reset();
             ClanService.Reset();
             PartyService.Reset();
-            XpShareService.Reset();
             WarService.Reset();
             StorageService.Reset();
             ActivityService.Reset();
             ChatService.Reset();
             PositionRelay.Reset();
             BountyRelay.Reset();
+            HallService.Reset();
+            HearthService.Reset();
+            ArenaService.Reset();
             WorldBiomeIndex.Reset();
             ClanNet.ResetSession();
         }
@@ -91,8 +96,6 @@ namespace Clans.Server {
                 pkg.Write((int)ClanNet.Proto);
                 pkg.Write(sender.Account);
                 pkg.Write(ClanStore.Now);
-                pkg.Write(Core.WeeklyClock.PeriodStart(ClanStore.Now));
-                pkg.Write(Core.WeeklyClock.PeriodEnd(ClanStore.Now));
                 pkg.Write((int)Compat.ModPresence.ServerCapabilities());
             });
             Broadcaster.SendEverythingTo(sender);

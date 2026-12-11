@@ -55,8 +55,6 @@ namespace Clans.Server {
             return clan;
         }
 
-        // ---------------------------------------------------------------- requests
-
         private static void OnPropose(ServerRequest request) {
             long targetId = request.Body.ReadLong();
             int killTarget = request.Body.ReadInt();
@@ -231,8 +229,6 @@ namespace Clans.Server {
             ClanService.NotifyClan(loser, null, "$clans_notice_war_lost", winner.Name);
             ClanRules.AddXp(winner, ClansConfig.WarWinnerClanXp.Value, "$clans_reason_war");
         }
-
-        // ---------------------------------------------------------------- housekeeping
 
         internal static void Housekeeping(long now) {
             long expiry = ClansConfig.WarProposalExpiryHours.Value * 3600L;

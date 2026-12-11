@@ -1,7 +1,7 @@
 {
   "name": "Clans",
-  "description": "Parties, raids and clans: invite nearby players, share skill experience, build a clan with ranks, emblems, wars, shared storage and weekly clan activities.",
-  "version_number": "1.0.1",
+  "description": "Clans with a Guild Hall they build in the world: ranks, emblems, wars, hall storage and treasury, hall feasts, clan activities and World Boss raids, plus parties and raids.",
+  "version_number": "1.2.0",
   "website_url": "https://github.com/MidnightsFX/Valheim_Clans",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2351",

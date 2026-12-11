@@ -79,8 +79,6 @@ namespace Clans.Server {
             }
         }
 
-        // ---------------------------------------------------------------- membership
-
         // A member who comes online gets their clan's list.
         internal static void OnAccountOnline(ClanSender sender) {
             ClanRecord clan = ClanRules.ClanOf(sender.Account);
@@ -114,8 +112,6 @@ namespace Clans.Server {
             account.Bounties.Clear();
             ClanStore.MarkDirty();
         }
-
-        // ---------------------------------------------------------------- reports
 
         private static void OnReport(ServerRequest request) {
             ZPackage body = request.Body;
@@ -230,8 +226,6 @@ namespace Clans.Server {
             return true;
         }
 
-        // ---------------------------------------------------------------- kills
-
         // Counted as Epic Loot counts them: the main target, or the first add of that kind still alive. Kills of
         // bounties nobody shares (or an abandoned bounty's leftovers) are not found and change nothing.
         private static void OnTargetSlain(string json) {
@@ -257,8 +251,6 @@ namespace Clans.Server {
             ClanRules.Log(clan, "$clans_log_bounty_done", string.IsNullOrEmpty(owner) ? record.LastCharacterName : owner, bounty.Name);
             dirtyClans.Add(clan.Id);
         }
-
-        // ---------------------------------------------------------------- lists
 
         private struct Open {
             internal string Account;

@@ -12,11 +12,11 @@ The generator that made the first prefabs is `ClansUnity/Assets/Editor/ClansUiBu
 | `Clans/UI/Build Missing Pages` | Creates page prefabs that do not exist yet; hand edits survive. |
 | `Clans/UI/Rebuild All Pages (overwrite)` | Resets every page to the generator's layout. |
 | `Clans/UI/Render Previews` | Renders each prefab (pages inside the window) to `ClansUnity/Previews`. |
+| `Clans/Build Asset Bundle` | Builds `clans` and copies it to `Clans/Assets/clans`, where the mod build embeds it. |
 
 The previews show the placeholders unless the game's own UI art has been copied in once with
 `python Tools/fetch_preview_vanilla.py <AssetRipper export>/Assets` (into the gitignored
 `ClansUnity/Assets/Editor/PreviewVanilla`, never bundled); then they are dressed like the game, with English text.
-| `Clans/Build Asset Bundle` | Builds `clans` and copies it to `Clans/Assets/clans`, where the mod build embeds it. |
 
 Headless (Unity closed), from the repo root:
 
@@ -25,6 +25,9 @@ Unity.exe -batchmode -quit -projectPath ClansUnity -executeMethod ClansUiBuilder
 ```
 
 `ClansUiBuilder.BuildAndPreviewFromCommandLine` also renders the previews (`-previewOut <dir>`).
+
+The README's pictures are taken in game; after a visible change, retake them with
+[`Tools/ClansDocShots`](../../../Tools/ClansDocShots/README.md).
 
 ## Rules
 
@@ -74,15 +77,15 @@ Create page). `Selected` sits behind `Back` and is slightly larger, so it shows 
 | `Clans_Page_NoClan` | `Intro`, `Tile_Create` and `Tile_Join` (`Button`s with `Icon`, `Title`, `Body`), `Pending` |
 | `Clans_Page_Create` | `Form` → `Name`, `Description` (`TMP_InputField`s), `RecruitingRow/Recruiting` (`Toggle`), `Fee`, `Buttons` → `Back`, `Create`; `EmblemHost` (the emblem editor is instantiated in here) |
 | `Clans_Page_Join` | `Search` (`TMP_InputField`), `Back`, `List` → `Item`: `Emblem`, `Texts` → `Name`, `Info`, `Description`; `State`, `Apply`, `Withdraw`; `Empty` |
-| `Clans_Page_Overview` | `Left` → `EmblemRow/Emblem`, `EditEmblem`, `Description`, `Status`, `StatusButtons` → `EditStatus`, `PostInvite`; `RecruitingRow/Recruiting`, `Treasury`, `TreasuryButtons` → `Donate`, `Withdraw`; `MembershipButtons` → `Leave`, `Disband`. `Middle/Log` → `Item`: `Time`, `Text`. `Right/Ranks` → `Item`: `Name`, `Perms`. `Right/Applications` → `Item`: `Name`, `Message`, `Accept`, `Decline`; `Right/Applications/None` |
+| `Clans_Page_Overview` | `Left` → `EmblemRow/Emblem`, `EditEmblem`, `Description`, `Status`, `StatusButtons` → `EditStatus`, `PostInvite`; `RecruitingRow/Recruiting`, `Treasury`, `TreasuryWhere`; `MembershipButtons` → `Leave`, `Disband`. `Middle/Log` → `Item`: `Time`, `Text`. `Right/Ranks` → `Item`: `Name`, `Perms`. `Right/Applications` → `Item`: `Name`, `Message`, `Accept`, `Decline`; `Right/Applications/None` |
 | `Clans_Page_Members` | `Count`, `EditRanks`, `List` → `Item`: `Online` (Image), `Name`, `Rank`, `LastSeen`, `Actions` (fixed width, so the columns stay under `Headings`) → `Promote`, `Demote`, `Kick`, `Transfer`. `RankEditor` (inactive) → `Ranks` → `Item`: `Head` → `Name` (`TMP_InputField`), `Note`, `Up`, `Down`, `Remove`; `Perms` → `Flag` template (`Toggle`, `Label`); `Buttons` → `Add`, `Cancel`, `Save` |
 
 | `Clans_Page_Party` | `Left` → `PartyHeader`, `Members` → `Item`: `Online`, `Emblem`, `Name`, `Role`, `Promote`, `Kick`; `PartyButtons` → `Create`, `Leave`, `PostInvite`; `RaidHeader`, `LeaveRaid`, `Squads` → `Item`: `Head` → `Title`, `MakeRaidLeader`; `Members`. `Right` → `Filters` → `Nearby`, `Clanmates`, `Everyone` (tabs; the current filter is disabled); `Search`; `Players` → `Item`: `Emblem`, `Texts` → `Name`, `Info`; `Invite`, `InviteRaid`; `Players/Empty` |
 
 | `Clans_Page_War` | `Summary`, `Rules`, `List` → `Item`: `Emblem`, `Texts` → `Name`, `Info`, `State`; `Buttons` → `Declare`, `Accept`, `Decline`, `Cancel`, `OfferPeace`, `AcceptPeace`, `RejectPeace` (code shows only those that apply); `Empty` |
-| `Clans_Page_Storage` | `Treasury`, `Access`, `Note`, `List` → `Item`: `Texts` → `Title`, `Info`; `Open`, `Buy` |
-| `Clans_Page_Level` | `Left` → `LevelHeader`, `Summary`, `XpBar` (`Fill` Image, `Text`), `ResourcesHeader`, `Resources` → `Item`: `Icon` (Image; code sets the item's icon), `Texts` → `Name`, `Count`; `Give`; `Requirements`, `Upgrade`, `UpgradeNote`. `Middle` → `LevelsHeader`, `Levels` → `Item`: `Name`, `Perks` (grows with its text). `Right` → `FeastsHeader`, `FeastNote`, `Feasts` → `Item`: `Icon`, `Texts` → `Name`, `Info`, `Cost`; `Buttons` → `Buy`, `ClanBuy` (code hides `ClanBuy` from ranks without ClanFeasts) |
-| `Clans_Page_Activities` | `Summary`, `Note`, `List` → `Tile`: `Icon` (Image; code sets the bundle's `tile_hunt`, `tile_race` or `tile_worldboss`), `Texts` → `Title`, `Body`, `Requirement`, `Progress`, `Lockout` (code hides the empty ones); `Controls` → `Difficulty`, `Boss`, `Start`, `Cancel` (code shows only those that apply); `Empty` |
+| `Clans_Page_Storage` | `Treasury`, `Access`, `Note`, `List` → `Item`: `Texts` → `Title`, `Info`; `Open` (takes items out) |
+| `Clans_Page_Activities` | `Note`, `List` → `Tile`: `Icon` (Image; code sets the bundle's `tile_hunt`, `tile_race` or `tile_worldboss`), `Texts` → `Title`, `Body`, `Requirement`, `Progress`, `Status` (code hides the empty ones); `Controls` → `Difficulty`, `Boss`, `Start`, `Cancel` (code shows only those that apply); `Empty` |
+| `Clans_Page_Hall` | `Summary`, `Note`, `Rules`, `Buttons` → `Teleport`, `Return` (code shows them only while the clan has a hall); `TypesHeader`, `List` → `Item`: `Texts` → `Title`, `Info`; `Buy` (code shows the list only while the clan has no hall, and `Buy` only to ranks that may buy it); `Empty` |
 
 A page prefab missing from the bundle is skipped with a warning, and its tab is not shown.
 
@@ -105,6 +108,31 @@ on screen.
 
 The tracker button itself is a clone of vanilla's repair button (as Dverger Automation's switch is), placed
 left of the compendium, with the bundle's `clans_tracker` icon.
+
+**Under Auga** the inventory has no row of round buttons: Auga replaces it with its row of diamond buttons under the
+character's name. The Clan button (`clans_button`) and the tracker button (`clans_tracker`) are registered there as
+links through Auga's API (`Compat/AugaLinks.cs`, stub in `Compat/AugaAPI.cs`), which draws them in its own style,
+tinting the icon. The tracker menu then opens centred below its button, and the window leaves `PvpSlot` and
+`PvpLabel` hidden: the PvP toggle stays in Auga's PvP tab. An Auga without that API (older than Auga 1.4.0, its
+API 1.7.0) gets neither button; the hotkey still opens the window. The invite panel and the storage tabs need no
+round buttons and are made under Auga too: the panel beside the window, the tabs on Auga's container panel
+(`InventoryGui.m_container`).
+
+Under Auga every prefab also takes **Auga's look** (`Compat/AugaSkin.cs`, run by `ClansStyle.Apply` in place of
+the vanilla sprite swap, unless the Client setting `Auga Look` is off). It restyles in place, so the contract above
+holds unchanged: nothing is replaced, renamed or moved. By placeholder: `woodpanel*` images turn clear (still
+blocking clicks) and get an Auga panel (`Clans_AugaPanel`, made with `Panel_Create`, its own shadow removed) as
+their first child, with Auga's corner marks when at least 300 x 200; `button` buttons with a single caption take
+Auga's medium button art (read once from a button made with `MediumButton_Create`) and an upper-case caption that
+`AugaLabelColors` brightens on hover, while taller ones (over 60) and those with no or several texts (the No Clan
+tiles, `LayoutButton`) become flat dark cards; `button_tab` tabs become Auga's caption-only tabs (the current one,
+disabled, white); `item_background`, `text_field` and `panel_separator` images become Auga's flat dark boxes and
+lines (the storage tabs, which float over the world, keep a dark box: `AugaSkin.BoxTabs`); checkboxes and
+scrollbars go through Auga's `Toggle_Restyle` and `Scrollbar_Restyle`. Texts take Auga's
+Source Sans Pro (`Title` and `ClanName` keep the Norse font; `*Header` texts become upper case, at most 18 pt and
+shrinking to fit, since the taller font would not fit the slots sized for Norse) and Auga's colours.
+Placeholders the skin leaves (`darken_blob`, the bars, and anything an older Auga cannot restyle) still get the
+game's sprites.
 
 The large map's "Visible to clan" and "Ping clan only" switches (`MapToggles`) are clones of vanilla's
 `PublicPanel` (the "Visible to other players" switch, minus its gamepad button), stacked above vanilla's

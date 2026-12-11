@@ -4,6 +4,7 @@ using Clans.Settings;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace Clans.Server {
     // Lookups and rules over the saved state that more than one service needs.
@@ -42,13 +43,13 @@ namespace Clans.Server {
             return member;
         }
 
-        // Within the levels levels.yaml has now, which may be fewer than when the clan bought its level.
+        // Within the levels levels.yaml has now, which may be fewer than when the clan's hall rose to its level.
         internal static int Level(ClanRecord clan) => Math.Max(1, Math.Min(clan.Level, ClansSettings.Levels.MaxLevel));
 
         // What the clan's level gives it.
         internal static ClanLevelDef Perks(ClanRecord clan) => ClansSettings.Levels.Get(Level(clan));
 
-        // The level the clan can upgrade to next, null at the top.
+        // The level the clan's hall rises to next at the Guild Hearth, null at the top.
         internal static ClanLevelDef NextLevel(ClanRecord clan) {
             int level = Level(clan);
             return level < ClansSettings.Levels.MaxLevel ? ClansSettings.Levels.Get(level + 1) : null;
@@ -93,8 +94,6 @@ namespace Clans.Server {
             return RankIndex(clan, a.RankId) < RankIndex(clan, t.RankId);
         }
 
-        // ---------------------------------------------------------------- names
-
         internal static string NameKey(string name) => (name ?? "").Trim().ToLowerInvariant();
 
         internal static string CleanText(string text, int maxLength) {
@@ -123,8 +122,6 @@ namespace Clans.Server {
             return null;
         }
 
-        // ---------------------------------------------------------------- log
-
         internal static void Log(ClanRecord clan, string token, params string[] args) {
             clan.Log.Add(new LogEntry { Utc = ClanStore.Now, Token = token, Args = new List<string>(args ?? new string[0]) });
             int keep = ClansConfig.LogEntriesKept.Value;
@@ -133,17 +130,23 @@ namespace Clans.Server {
             ClanStore.MarkDirty();
         }
 
-        // ---------------------------------------------------------------- experience
+        // An item's name token for the log, so each reader sees it in their own language; its prefab name when the
+        // game has no such item.
+        internal static string ItemToken(string prefab) {
+            GameObject go = prefab != null && ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(prefab) : null;
+            ItemDrop drop = go != null ? go.GetComponent<ItemDrop>() : null;
+            return drop != null ? drop.m_itemData.m_shared.m_name : prefab ?? "";
+        }
 
-        // Experience never raises the level by itself (LevelService does, once the resources are in too); the log
-        // says when the clan first has enough for its next one.
+        // Experience never raises the level by itself (the Guild Hall rises, HearthService); when the server asks for
+        // it, the log says when the clan first has enough for its next level.
         internal static void AddXp(ClanRecord clan, long amount, string reasonToken) {
             if (amount <= 0) { return; }
             long before = clan.Xp;
             clan.Xp += amount;
             Log(clan, "$clans_log_xp", amount.ToString(), reasonToken ?? "");
             ClanLevelDef next = NextLevel(clan);
-            if (next != null && before < next.XpRequired && clan.Xp >= next.XpRequired) {
+            if (ClansConfig.RequireClanXp.Value && next != null && before < next.XpRequired && clan.Xp >= next.XpRequired) {
                 Log(clan, "$clans_log_level_ready", (Level(clan) + 1).ToString());
             }
             Broadcaster.MarkDetail(clan.Id);
@@ -155,7 +158,10 @@ namespace Clans.Server {
             clan.Treasury = Math.Max(0, clan.Treasury + coins);
             Broadcaster.MarkDetail(clan.Id);
             ClanStore.MarkDirtySoon();
-            if (clan.Treasury != before) { ApiEvents.TreasuryChanged(clan, clan.Treasury - before); }
+            if (clan.Treasury != before) {
+                ApiEvents.TreasuryChanged(clan, clan.Treasury - before);
+                StorageService.OnTreasuryChanged(clan);
+            }
         }
     }
 }

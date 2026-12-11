@@ -83,8 +83,6 @@ namespace Clans.Client {
             }
         }
 
-        // ---------------------------------------------------------------- sending
-
         internal static void Send(ChatChannel channel, string text) {
             if (string.IsNullOrWhiteSpace(text)) { return; }
             if (Available(channel) == false) {
@@ -169,8 +167,6 @@ namespace Clans.Client {
 
         internal static void Error(string text) => ChatLog.AddSystem("<color=#FF7070>" + text + "</color>");
 
-        // ---------------------------------------------------------------- typing
-
         // Plain typing goes to the chosen Clans channel instead of vanilla's say. Commands (/...) are left alone.
         [HarmonyPatch(typeof(Chat), "InputText")]
         private static class InputTextPatch {
@@ -192,8 +188,6 @@ namespace Clans.Client {
                 return true;
             }
         }
-
-        // ---------------------------------------------------------------- commands
 
         private static void RegisterCommands() {
             if (commandsRegistered) { return; }

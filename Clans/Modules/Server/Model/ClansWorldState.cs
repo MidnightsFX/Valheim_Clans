@@ -24,10 +24,12 @@ namespace Clans.Server.Model {
         public List<WarRecord> WarHistory { get; set; } = new List<WarRecord>();
         // Rewards and returned items waiting for each account, delivered when they are next online.
         public Dictionary<string, List<Delivery>> Mailbox { get; set; } = new Dictionary<string, List<Delivery>>();
-        // Shifts the weekly clock for testing (clans-admin week).
+        // Read from files written before 1.2.0 only, so they still parse; Normalize clears it and it is never written.
         public long DebugWeekOffsetSeconds { get; set; }
 
-        internal const int CurrentSchema = 1;
+        // 2: clan halls (ClanStore.Normalize gives the new permission to ranks that may upgrade the clan).
+        // 3: the Guild Hall (1.2.0): no weekly lockouts.
+        internal const int CurrentSchema = 3;
     }
 
     public class ClanRecord {
@@ -39,11 +41,13 @@ namespace Clans.Server.Model {
         public bool Recruiting { get; set; }
         public long CreatedUtc { get; set; }
         public long Xp { get; set; }
-        // Bought with experience and resources (Server.LevelService). 0 in saves from before levels were bought,
-        // which then take the level their experience gave them.
+        // The Guild Hall's level (Server.HearthService). 0 in saves from before levels were bought, which then take
+        // the level their experience gave them.
         public int Level { get; set; }
-        // Items the members have handed in toward the next level: prefab name -> amount.
+        // Items the members have put into the hearth toward the next level: prefab name -> amount.
         public Dictionary<string, int> LevelContributions { get; set; } = new Dictionary<string, int>();
+        // The clan's Guild Hearth, null until one is built.
+        public ClanHearthRecord Hearth { get; set; }
         public long Treasury { get; set; }
         public int NextRankId { get; set; }
         // Top to bottom: index 0 is the leader rank, the last is the entry rank.
@@ -53,11 +57,37 @@ namespace Clans.Server.Model {
         // Newest last, capped by the Log Entries Kept setting.
         public List<LogEntry> Log { get; set; } = new List<LogEntry>();
         public ClanStorageRecord Storage { get; set; } = new ClanStorageRecord();
-        // Activity type -> start of the weekly period it was last started in.
-        public Dictionary<string, long> Lockouts { get; set; } = new Dictionary<string, long>();
+        // Read from files written before 1.2.0 only (weekly lockouts); Normalize clears it and it is never written.
+        public Dictionary<string, long> Lockouts { get; set; }
         public List<ActivityInstance> Activities { get; set; } = new List<ActivityInstance>();
         public int WarsWon { get; set; }
         public int ActivitiesCompleted { get; set; }
+        // The island the clan bought from Hildir, null for none (Server.HallService).
+        public ClanHallRecord Hall { get; set; }
+    }
+
+    // Where a clan's Guild Hearth stands. Valheim gives every object a new id when the world loads, so the id is only
+    // good for one session: the hearth is found again by its stamp (clans_clan) and position then.
+    public class ClanHearthRecord {
+        public long ZdoUser { get; set; }
+        public uint ZdoId { get; set; }
+        public float X { get; set; }
+        public float Y { get; set; }
+        public float Z { get; set; }
+        public string BuiltBy { get; set; } = "";
+        public long BuiltUtc { get; set; }
+
+        internal UnityEngine.Vector3 Position => new UnityEngine.Vector3(X, Y, Z);
+        internal ZDOID Zdo => new ZDOID(ZdoUser, ZdoId);
+    }
+
+    // A clan's hall: the Eternal Hall island held for the clan's key (clans:<id>). Eternal Hall keeps the island and
+    // where it is; this says the clan paid for one, of which type, so it is asked for again if Eternal Hall lost it.
+    public class ClanHallRecord {
+        public int IslandId { get; set; }
+        public string Type { get; set; } = "";
+        public string BoughtBy { get; set; } = "";
+        public long BoughtUtc { get; set; }
     }
 
     public class MemberRecord {
@@ -119,7 +149,7 @@ namespace Clans.Server.Model {
     }
 
     public class ClanStorageRecord {
-        // One base64 Inventory.Save package per bought shared tab, in purchase order.
+        // One base64 Inventory.Save package per shared tab, in the order they came (the hall's levels add them).
         public List<string> SharedTabs { get; set; } = new List<string>();
         public bool PersonalUnlocked { get; set; }
         public Dictionary<string, string> PersonalTabs { get; set; } = new Dictionary<string, string>();
@@ -176,11 +206,22 @@ namespace Clans.Server.Model {
         public bool TotemPending { get; set; }
         public List<string> Participants { get; set; } = new List<string>();
         public int ParticipantCountAtBegin { get; set; }
+        // What the starter paid: at the Guild Hearth when starting, or for a World Boss at the raid gate as the fight
+        // begins (set then). Given back if the activity ends before it began, or is ended by a restart.
+        public Dictionary<string, int> Offering { get; set; }
 
         // World Boss
         public string BossId { get; set; } = "";
         public string FortressHandle { get; set; } = "";
         public int Phase { get; set; }
+        // A raid on an arena island (Server.ArenaService): the island's Eternal Hall key, and the raid gate (the totem
+        // left in the world, which the fight's totem replaces as the activity's totem) members go through.
+        public string ArenaKey { get; set; } = "";
+        public long GateUser { get; set; }
+        public uint GateZdoId { get; set; }
+        public float GateX { get; set; }
+        public float GateY { get; set; }
+        public float GateZ { get; set; }
 
         // Race. ChestsSpawned: whether any chest was taken from the start totem yet. The destination's ZDO works like
         // the totem's, DestPending included.

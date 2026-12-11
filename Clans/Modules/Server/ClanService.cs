@@ -46,13 +46,10 @@ namespace Clans.Server {
             ClanNet.RegisterServer(Op.EditEmblem, OnEditEmblem);
             ClanNet.RegisterServer(Op.EditRanks, OnEditRanks);
             ClanNet.RegisterServer(Op.RequestDetail, OnRequestDetail);
-            ClanNet.RegisterServer(Op.DonateTreasury, OnDonateTreasury);
-            ClanNet.RegisterServer(Op.WithdrawTreasury, OnWithdrawTreasury);
         }
 
         internal static void OnStateLoaded() {
             ClansWorldState state = ClanStore.State;
-            WeeklyClock.DebugOffsetSeconds = state.DebugWeekOffsetSeconds;
             // Repair account links a hand edit or crash could have left inconsistent.
             foreach (AccountRecord account in state.Accounts.Values) {
                 if (account.ClanId != 0 && (state.Clans.TryGetValue(account.ClanId, out ClanRecord clan) == false || clan.Members.ContainsKey(account.Account) == false)) {
@@ -136,8 +133,6 @@ namespace Clans.Server {
             }
         }
 
-        // ---------------------------------------------------------------- notices
-
         internal static void Notify(string account, string token, params string[] args) {
             ClanSender sender = Sessions.Get(account);
             if (sender == null) { return; }
@@ -160,8 +155,6 @@ namespace Clans.Server {
             if (record != null && string.IsNullOrEmpty(record.LastCharacterName) == false) { return record.LastCharacterName; }
             return account;
         }
-
-        // ---------------------------------------------------------------- founding
 
         private static void OnCreateClan(ServerRequest request) {
             string name = ClanRules.CleanText(request.Body.ReadString(), 64);
@@ -245,6 +238,7 @@ namespace Clans.Server {
             clan.NextRankId = clan.Ranks.Count + 1;
             state.Clans[clan.Id] = clan;
             ApiEvents.ClanFounded(clan, founderAccount, founderName);
+            StorageService.EnsureTabs(clan);
             AddMember(clan, founderAccount, founderName, ClanRules.LeaderRank(clan).Id);
             ClanRules.Log(clan, "$clans_log_founded", founderName, name);
             Broadcaster.MarkDirectory();
@@ -310,8 +304,6 @@ namespace Clans.Server {
             ClanStore.MarkDirtySoon();
             ApiEvents.MemberLeft(clan, account, name, reason);
         }
-
-        // ---------------------------------------------------------------- applications
 
         private static void OnApply(ServerRequest request) {
             long clanId = request.Body.ReadLong();
@@ -399,8 +391,6 @@ namespace Clans.Server {
             Notify(applicant, "$clans_notice_application_accepted", clan.Name);
             request.Ok();
         }
-
-        // ---------------------------------------------------------------- membership
 
         private static void OnLeave(ServerRequest request) {
             ClanRecord clan = ClanRules.ClanOf(request.Sender.Account);
@@ -506,6 +496,8 @@ namespace Clans.Server {
             WarService.OnClanDisbanded(clan);
             ActivityService.OnClanDisbanded(clan);
             StorageService.OnClanDisbanded(clan, leaderAccount);
+            HallService.OnClanDisbanded(clan);
+            HearthService.OnClanDisbanded(clan, leaderAccount);
             if (ClansConfig.DisbandRefund.Value && leaderAccount != null && clan.Treasury > 0) {
                 MailboxService.Add(leaderAccount, new Delivery { Reason = "$clans_mail_treasury_refund", Coins = (int)Math.Min(int.MaxValue, clan.Treasury) });
             }
@@ -531,8 +523,6 @@ namespace Clans.Server {
             ApiEvents.ClanDisbanded(clan);
             Logger.LogInfo($"Clan '{clan.Name}' (id {clan.Id}) was disbanded by {byName}.");
         }
-
-        // ---------------------------------------------------------------- info, emblem, ranks
 
         private static void OnEditInfo(ServerRequest request) {
             string status = ClanRules.CleanText(request.Body.ReadString(), MaxStatus);
@@ -663,34 +653,6 @@ namespace Clans.Server {
             ClanRecord clan = ClanRules.ClanOf(request.Sender.Account);
             Broadcaster.SendMyAccount(request.Sender);
             if (clan != null) { Broadcaster.SendDetail(request.Sender, clan); }
-            request.Ok();
-        }
-
-        // ---------------------------------------------------------------- treasury
-
-        // The client has already taken the coins; if this fails it gives them back.
-        private static void OnDonateTreasury(ServerRequest request) {
-            int coins = request.Body.ReadInt();
-            ClanRecord clan = ClanRules.ClanOf(request.Sender.Account);
-            if (coins <= 0) { request.Fail("$clans_err_bad_request"); return; }
-            if (clan == null) { request.Fail("$clans_err_not_in_clan"); return; }
-            if (ClanRules.Can(clan, request.Sender.Account, ClanPermission.TreasuryDonate) == false) { request.Fail("$clans_err_no_permission"); return; }
-            ClanRules.AddTreasury(clan, coins);
-            ClanRules.Log(clan, "$clans_log_donated", request.Sender.CharacterName, coins.ToString());
-            request.Ok();
-        }
-
-        // Paid out through the mailbox, so the coins survive a disconnect between here and the client.
-        private static void OnWithdrawTreasury(ServerRequest request) {
-            int coins = request.Body.ReadInt();
-            ClanRecord clan = ClanRules.ClanOf(request.Sender.Account);
-            if (coins <= 0) { request.Fail("$clans_err_bad_request"); return; }
-            if (clan == null) { request.Fail("$clans_err_not_in_clan"); return; }
-            if (ClanRules.Can(clan, request.Sender.Account, ClanPermission.TreasuryWithdraw) == false) { request.Fail("$clans_err_no_permission"); return; }
-            if (clan.Treasury < coins) { request.Fail("$clans_err_treasury_low", clan.Treasury.ToString()); return; }
-            ClanRules.AddTreasury(clan, -coins);
-            ClanRules.Log(clan, "$clans_log_withdrew", request.Sender.CharacterName, coins.ToString());
-            MailboxService.Add(request.Sender.Account, new Delivery { Reason = "$clans_mail_treasury_withdraw", Coins = coins });
             request.Ok();
         }
     }

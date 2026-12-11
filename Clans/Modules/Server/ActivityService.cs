@@ -9,9 +9,9 @@ using System.Linq;
 using UnityEngine;
 
 namespace Clans.Server {
-    // Weekly clan activities: Trophy Hunt, Race and World Boss Battles.
+    // Clan activities: Trophy Hunt, Race and World Boss Battles.
     //
-    // Each clan may start each activity once per week (WeeklyClock). Starting places what the activity needs
+    // A clan runs at most one of each type at a time. Starting places what the activity needs
     // in the world (a totem, for the Race and the World Boss) or begins it at once (Trophy Hunt). A totem
     // activity begins when a member allowed to start activities uses its totem; from then on whichever client
     // owns the totem's object runs the world side (the race destination's chests, the World Boss's waves) and
@@ -30,13 +30,13 @@ namespace Clans.Server {
         private static readonly Dictionary<long, Vector3> huntLastKill = new Dictionary<long, Vector3>();
         // The destination totem's data revision when its chests were last counted, by race.
         private static readonly Dictionary<long, uint> destRevision = new Dictionary<long, uint>();
-        // A World Boss fight won sooner than this after it began is not believed (a modified client).
-        private const long MinWorldBossSeconds = 120;
+        // A World Boss fight won sooner than this after it began is not believed (a modified client). A raid's boss comes
+        // first, so a strong group can end it quickly.
+        private const long MinWorldBossSeconds = 30;
         // Activities whose world objects are removed a little after they end, so players see how it ended.
         private static readonly Dictionary<long, long> cleanupAt = new Dictionary<long, long>();
         private static float participantTimer;
         private static bool dirty;
-        private static long lastPeriod;
 
         internal static void Register() {
             ClanNet.RegisterServer(Op.StartActivity, OnStart);
@@ -54,7 +54,6 @@ namespace Clans.Server {
             destRevision.Clear();
             cleanupAt.Clear();
             dirty = false;
-            lastPeriod = 0;
         }
 
         internal static void MarkChanged() => dirty = true;
@@ -76,8 +75,7 @@ namespace Clans.Server {
 
         private static Vector3 TotemPos(ActivityInstance a) => new Vector3(a.TotemX, a.TotemY, a.TotemZ);
         private static Vector3 DestPos(ActivityInstance a) => new Vector3(a.DestX, a.DestY, a.DestZ);
-
-        // ---------------------------------------------------------------- start / cancel
+        private static Vector3 GatePos(ActivityInstance a) => new Vector3(a.GateX, a.GateY, a.GateZ);
 
         private static void OnStart(ServerRequest request) {
             ActivityType type = (ActivityType)request.Body.ReadByte();
@@ -90,17 +88,18 @@ namespace Clans.Server {
             if (ClanRules.Can(clan, request.Sender.Account, ClanPermission.StartActivities) == false) { request.Fail("$clans_err_no_permission"); return; }
             if (TypeEnabled(type) == false) { request.Fail("$clans_err_activity_off"); return; }
             long now = ClanStore.Now;
-            long period = WeeklyClock.PeriodStart(now);
-            if (clan.Lockouts.TryGetValue(type.ToString(), out long last) && last == period) { request.Fail("$clans_err_activity_done_this_week"); return; }
             if (clan.Activities.Any(a => a.Type == type && IsActive(a))) { request.Fail("$clans_err_activity_running"); return; }
+            if (HearthService.IsLit(clan) == false || HearthService.NearHearth(clan, request.Sender.Position) == false) { request.Fail("$clans_err_activity_at_hearth"); return; }
 
+            // No deadline until a totem activity begins; a Trophy Hunt runs until it is done or cancelled.
             ActivityInstance activity = new ActivityInstance {
                 Id = ClanStore.State.NextActivityId++,
                 Type = type,
                 Difficulty = difficulty,
                 StartedBy = request.Sender.Account,
                 StartedUtc = now,
-                DeadlineUtc = WeeklyClock.PeriodEnd(now),
+                // A World Boss is paid for at its raid gate, when the fight begins.
+                Offering = type == ActivityType.WorldBoss ? null : ClansSettings.Activities.OfferingFor(type, difficulty, bossId),
             };
             string error = type switch {
                 ActivityType.TrophyHunt => StartHunt(clan, activity),
@@ -112,11 +111,10 @@ namespace Clans.Server {
 
             clan.Activities.Add(activity);
             while (clan.Activities.Count > HistoryKept) {
-                ActivityInstance oldest = clan.Activities.FirstOrDefault(a => IsActive(a) == false);
+                ActivityInstance oldest = clan.Activities.FirstOrDefault(a => IsActive(a) == false && cleanupAt.ContainsKey(a.Id) == false);
                 if (oldest == null) { break; }
                 clan.Activities.Remove(oldest);
             }
-            clan.Lockouts[type.ToString()] = period;
             ClanRules.Log(clan, "$clans_log_activity_started", request.Sender.CharacterName, Name(type), Difficulty(difficulty));
             ClanService.NotifyClan(clan, request.Sender.Account, "$clans_notice_activity_started", request.Sender.CharacterName, Name(type));
             Changed(clan);
@@ -134,7 +132,6 @@ namespace Clans.Server {
             }
         }
 
-        // Cancelling before a totem is used gives the week's attempt back; after that it is spent.
         private static void OnCancel(ServerRequest request) {
             long id = request.Body.ReadLong();
             ClanRecord clan = ClanRules.ClanOf(request.Sender.Account);
@@ -142,22 +139,31 @@ namespace Clans.Server {
             if (ClanRules.Can(clan, request.Sender.Account, ClanPermission.StartActivities) == false) { request.Fail("$clans_err_no_permission"); return; }
             ActivityInstance activity = clan.Activities.FirstOrDefault(a => a.Id == id && IsActive(a));
             if (activity == null) { request.Fail("$clans_err_no_such_activity"); return; }
-            if (activity.State == ActivityState.Placed) { clan.Lockouts.Remove(activity.Type.ToString()); }
+            if (activity.State == ActivityState.Placed) { RefundOffering(activity); }
             Finish(clan, activity, ActivityState.Cancelled);
             ClanRules.Log(clan, "$clans_log_activity_cancelled", request.Sender.CharacterName, Name(activity.Type));
             request.Ok();
         }
 
-        internal static void OnClanDisbanded(ClanRecord clan) {
-            foreach (ActivityInstance activity in clan.Activities.Where(IsActive).ToList()) {
-                activity.State = ActivityState.Cancelled;
-                activity.EndedUtc = ClanStore.Now;
-                RemoveWorldObjects(activity);
+        // The starter gets their offering back, by mailbox, once.
+        private static void RefundOffering(ActivityInstance activity) {
+            if (activity.Offering == null || activity.Offering.Count == 0) { return; }
+            Delivery delivery = new Delivery { Reason = "$clans_mail_offering_refund" };
+            foreach (KeyValuePair<string, int> item in activity.Offering) {
+                if (item.Key == StorageService.CoinsPrefab) { delivery.Coins += item.Value; } else { delivery.Items.Add(new DeliveryItem { Prefab = item.Key, Stack = item.Value }); }
             }
-            dirty = true;
+            activity.Offering = null;
+            MailboxService.Add(activity.StartedBy, delivery);
         }
 
-        // ---------------------------------------------------------------- Trophy Hunt
+        internal static void OnClanDisbanded(ClanRecord clan) {
+            foreach (ActivityInstance activity in clan.Activities.Where(IsActive).ToList()) {
+                if (activity.State == ActivityState.Placed) { RefundOffering(activity); }
+                Finish(clan, activity, ActivityState.Cancelled);
+                cleanupAt.Remove(activity.Id);
+                RemoveWorldObjects(activity);
+            }
+        }
 
         private static string StartHunt(ClanRecord clan, ActivityInstance activity) {
             TrophyHuntSettings hunt = ClansSettings.Activities.TrophyHunt;
@@ -251,8 +257,6 @@ namespace Clans.Server {
             }
             Progressed();
         }
-
-        // ---------------------------------------------------------------- Race
 
         private static string StartRace(ClanRecord clan, ActivityInstance activity) {
             RaceSettings race = ClansSettings.Activities.Race;
@@ -356,8 +360,6 @@ namespace Clans.Server {
             }
         }
 
-        // ---------------------------------------------------------------- World Boss
-
         private static string StartWorldBoss(ClanRecord clan, ActivityInstance activity, string bossId) {
             WorldBossDef boss = ClansSettings.Activities.WorldBoss.Find(bossId);
             if (boss == null || boss.Enabled == false) { return "$clans_err_no_such_boss"; }
@@ -381,7 +383,8 @@ namespace Clans.Server {
             if (phase != boss.Phase) {
                 boss.Phase = phase;
                 int waves = ClansSettings.Activities.WorldBoss.Waves;
-                if (phase >= waves && boss.State == ActivityState.Running) {
+                // Valheim Fortress 5 runs the boss first; before it, the boss is the last wave.
+                if (phase >= waves && boss.State == ActivityState.Running && ValheimFortress.API.InstalledSchemaVersion < 5) {
                     boss.State = ActivityState.BossPhase;
                     ClanService.NotifyClan(clan, null, "$clans_notice_boss_wave");
                 }
@@ -407,8 +410,6 @@ namespace Clans.Server {
             return zdo != null && zdo.GetOwner() == sender.PeerUid;
         }
 
-        // ---------------------------------------------------------------- begin (totem used)
-
         private static void OnBegin(ServerRequest request) {
             long id = request.Body.ReadLong();
             (ClanRecord clan, ActivityInstance activity) = Find(id);
@@ -424,17 +425,53 @@ namespace Clans.Server {
             List<string> present = MembersNear(clan, totem);
             if (present.Contains(request.Sender.Account) == false) { present.Add(request.Sender.Account); }
             if (activity.Type == ActivityType.Race && BeginRace(clan, activity, present) == false) { request.Fail("$clans_err_no_place"); return; }
+            // A World Boss raid goes to its biome's arena island when it is free; with no arena to be had it is fought at
+            // the raid gate, as without Eternal Hall.
+            Compat.HallIsland arena = null;
+            WorldBossDef boss = activity.Type == ActivityType.WorldBoss ? ClansSettings.Activities.WorldBoss.Find(activity.BossId) : null;
+            if (boss != null && ArenaService.Ready) {
+                arena = ArenaService.Arena(boss.Biome, out _);
+                string busy = arena != null ? ArenaService.Reserve(clan, activity, arena) : null;
+                if (busy != null) { request.Fail(busy); return; }
+            }
             activity.Participants = present;
             activity.ParticipantCountAtBegin = present.Count;
             activity.BeganUtc = ClanStore.Now;
             if (activity.Type == ActivityType.WorldBoss) {
                 activity.DeadlineUtc = ClanStore.Now + ClansSettings.Activities.WorldBoss.TimeLimitMinutes * 60L;
+                // The offering is made at the raid gate as the fight begins; the client has already taken it.
+                activity.Offering = ClansSettings.Activities.OfferingFor(ActivityType.WorldBoss, activity.Difficulty, activity.BossId);
+            }
+            if (arena != null) {
+                // The totem in the world stays as the raid gate; the fight's totem goes up on the island.
+                activity.ArenaKey = arena.OwnerKey;
+                activity.GateUser = activity.TotemUser;
+                activity.GateZdoId = activity.TotemZdoId;
+                activity.GateX = activity.TotemX;
+                activity.GateY = activity.TotemY;
+                activity.GateZ = activity.TotemZ;
+                PlaceTotem(clan, activity, ClansPrefabs.TotemKind.WorldBoss, ArenaSpot(arena), boss.Biome);
+                foreach (string account in present) { ArenaService.SendTravel(Sessions.Get(account), activity); }
             }
             activity.State = ActivityState.Running;
             ClanRules.Log(clan, "$clans_log_activity_began", request.Sender.CharacterName, Name(activity.Type), present.Count.ToString());
             ClanService.NotifyClan(clan, request.Sender.Account, "$clans_notice_activity_began", Name(activity.Type));
             Changed(clan);
             request.Ok();
+        }
+
+        // On the far side of the arena island's monument (which stands at the centre) from where arrivals land, so the
+        // first wave doesn't open its portals on top of them.
+        private static Vector3 ArenaSpot(Compat.HallIsland island) {
+            Vector3 away = island.Center - island.ArrivalPoint;
+            away.y = 0f;
+            if (away.sqrMagnitude < 1f) { away = Vector3.forward; }
+            return island.Center + away.normalized * Mathf.Min(60f, Mathf.Max(30f, island.LandRadius * 0.45f));
+        }
+
+        internal static bool IsActiveId(long id) {
+            (ClanRecord _, ActivityInstance activity) = Find(id);
+            return activity != null && IsActive(activity);
         }
 
         private static List<string> MembersNear(ClanRecord clan, Vector3 point) {
@@ -450,8 +487,6 @@ namespace Clans.Server {
             }
         }
 
-        // ---------------------------------------------------------------- endings
-
         private static void Complete(ClanRecord clan, ActivityInstance activity) {
             ActivitiesSettings settings = ClansSettings.Activities;
             // Only those still in the clan share its reward.
@@ -466,12 +501,12 @@ namespace Clans.Server {
                     biome = settings.WorldBoss.Find(activity.BossId)?.Biome ?? Heightmap.Biome.Meadows;
                     break;
             }
+            Vector3 lootAt = LootPoint(activity);
             Finish(clan, activity, ActivityState.Completed);
             clan.ActivitiesCompleted++;
             ClanRules.Log(clan, "$clans_log_activity_done", Name(activity.Type), activity.Participants.Count.ToString());
             ClanService.NotifyClan(clan, null, "$clans_notice_activity_done", Name(activity.Type));
-            RewardService.Grant(clan, activity, reward, biome, LootPoint(activity));
-            huntLastKill.Remove(activity.Id);
+            RewardService.Grant(clan, activity, reward, biome, lootAt);
         }
 
         // Where rolled rewards drop: at the World Boss totem, the Race destination, or the Trophy Hunt's last
@@ -493,9 +528,15 @@ namespace Clans.Server {
         }
 
         private static void Finish(ClanRecord clan, ActivityInstance activity, ActivityState state) {
+            // The client running the fight stops its waves, but nobody may be there to: an abandoned raid, a time-out.
+            if (activity.Type == ActivityType.WorldBoss && state != ActivityState.Completed && activity.State != ActivityState.Placed) {
+                StopFortressRuns(TotemPos(activity));
+            }
             activity.State = state;
             activity.EndedUtc = ClanStore.Now;
             huntSeen.Remove(activity.Id);
+            huntLastKill.Remove(activity.Id);
+            ArenaService.Release(clan, activity);
             cleanupAt[activity.Id] = ClanStore.Now + CleanupDelaySeconds;
             Changed(clan);
             ClanStore.MarkDirtySoon();
@@ -507,21 +548,16 @@ namespace Clans.Server {
             return highest?.Biome ?? Heightmap.Biome.Meadows;
         }
 
-        // ---------------------------------------------------------------- housekeeping
-
         internal static void Housekeeping(long now, float dt) {
-            // A new week: everyone's tiles show the lockouts lifted.
-            long period = WeeklyClock.PeriodStart(now);
-            if (period != lastPeriod) {
-                if (lastPeriod != 0) { MarkChanged(); }
-                lastPeriod = period;
-            }
             foreach ((ClanRecord clan, ActivityInstance activity) in All().ToList()) {
                 if (IsActive(activity) == false) { continue; }
                 if (activity.DeadlineUtc > 0 && now >= activity.DeadlineUtc) {
-                    Fail(clan, activity, activity.State == ActivityState.Placed ? "$clans_log_activity_unused" : "$clans_log_activity_timeout");
+                    Fail(clan, activity, "$clans_log_activity_timeout");
                 }
                 if (activity.Type == ActivityType.Race && activity.State == ActivityState.Running) { CheckDestination(clan, activity, force: false); }
+                if (activity.Type == ActivityType.WorldBoss && IsActive(activity) && activity.State != ActivityState.Placed && ArenaService.Abandoned(clan, activity)) {
+                    Fail(clan, activity, "$clans_log_arena_empty");
+                }
             }
             placementTimer -= dt;
             if (placementTimer <= 0f) {
@@ -552,15 +588,14 @@ namespace Clans.Server {
         private static void RemoveWorldObjects(ActivityInstance activity) {
             WorldPlacement.DestroyObject(activity.TotemUser, activity.TotemZdoId);
             WorldPlacement.DestroyObject(activity.DestUser, activity.DestZdoId);
+            WorldPlacement.DestroyObject(activity.GateUser, activity.GateZdoId);
             // Also a totem put up just before the end that the server had not been pointed at yet, and any placer.
-            foreach (Vector3 near in new[] { TotemPos(activity), DestPos(activity) }) {
+            foreach (Vector3 near in new[] { TotemPos(activity), DestPos(activity), GatePos(activity) }) {
                 if (near == Vector3.zero) { continue; }
                 Totems.FindStamped(activity.Id, near, ClansPrefabs.PlacerReach + 10f, stampedNear);
                 foreach (ZDO zdo in stampedNear) { Destroy(zdo); }
             }
         }
-
-        // ---------------------------------------------------------------- totem placement
 
         private const float PlacementCheckSeconds = 2f;
         private static float placementTimer;
@@ -611,9 +646,8 @@ namespace Clans.Server {
         // are stale. Its objects are found again by the stamp they carry (clans_activity, clans_kind) and the
         // activity is pointed at them: a totem if it stands, else its placer, still to put it up; objects of
         // activities that are over (or were cleaned up just before the restart) are removed. An activity whose totem
-        // and placer are both gone fails and gives the week's attempt back. A World Boss fight cannot carry on:
-        // Valheim Fortress does not keep a run's waves over a restart, so the fight ends as interrupted, its waves
-        // are told to stop, and the attempt is given back.
+        // and placer are both gone fails. A World Boss fight does not carry on: it ends as interrupted, and its Valheim
+        // Fortress run, which keeps its waves in the world, is told to stop.
         internal static void OnStateLoaded() {
             if (ZDOMan.instance == null) { return; }
             Dictionary<long, (ClanRecord Clan, ActivityInstance Activity)> active = All().Where(e => IsActive(e.Activity)).ToDictionary(e => e.Activity.Id, e => e);
@@ -621,15 +655,15 @@ namespace Clans.Server {
                 ClansPrefabs.RaceStart.GetStableHashCode(), ClansPrefabs.RaceEnd.GetStableHashCode(), ClansPrefabs.WorldBoss.GetStableHashCode(),
                 ClansPrefabs.Placer.GetStableHashCode(),
             };
-            int runnerPrefab = FortressRunnerPrefab.GetStableHashCode();
-            List<ZDO> runners = new List<ZDO>();
             // Per activity and kind: the totems and the placers found.
             Dictionary<(long, ClansPrefabs.TotemKind), List<ZDO>> totemsFound = new Dictionary<(long, ClansPrefabs.TotemKind), List<ZDO>>();
             Dictionary<(long, ClansPrefabs.TotemKind), List<ZDO>> placersFound = new Dictionary<(long, ClansPrefabs.TotemKind), List<ZDO>>();
 
+            HashSet<int> retiredFeasts = new HashSet<int>(ClansPrefabs.RetiredGuildFeasts.Select(name => name.GetStableHashCode()));
+
             foreach (ZDO zdo in ZDOMan.instance.m_objectsByID.Values.ToList()) {
                 int prefab = zdo.GetPrefab();
-                if (prefab == runnerPrefab) { runners.Add(zdo); continue; }
+                if (retiredFeasts.Contains(prefab)) { Destroy(zdo); continue; }
                 if (totemPrefabs.Contains(prefab) == false) { continue; }
                 long id = zdo.GetLong(ClansPrefabs.ActivityKey, 0L);
                 if (active.ContainsKey(id) == false) {
@@ -648,7 +682,7 @@ namespace Clans.Server {
             foreach ((ClanRecord clan, ActivityInstance activity) in active.Values) {
                 if (activity.Type == ActivityType.TrophyHunt) { continue; }
                 bool running = activity.State == ActivityState.Running || activity.State == ActivityState.BossPhase;
-                bool haveTotem = Reattach(activity, StartKind(activity), totemsFound, placersFound, out ZDO totem, out bool totemPending);
+                bool haveTotem = Reattach(activity, StartKind(activity), TotemPos(activity), totemsFound, placersFound, out ZDO totem, out bool totemPending);
                 if (haveTotem) {
                     Vector3 at = totem.GetPosition();
                     activity.TotemUser = totem.m_uid.UserID;
@@ -658,7 +692,7 @@ namespace Clans.Server {
                     activity.TotemZ = at.z;
                     activity.TotemPending = totemPending;
                 }
-                bool haveDest = Reattach(activity, ClansPrefabs.TotemKind.RaceEnd, totemsFound, placersFound, out ZDO dest, out bool destPending);
+                bool haveDest = Reattach(activity, ClansPrefabs.TotemKind.RaceEnd, DestPos(activity), totemsFound, placersFound, out ZDO dest, out bool destPending);
                 if (haveDest) {
                     Vector3 at = dest.GetPosition();
                     activity.DestUser = dest.m_uid.UserID;
@@ -672,7 +706,7 @@ namespace Clans.Server {
                 if (lost) {
                     EndAfterRestart(clan, activity, "$clans_log_activity_lost");
                 } else if (activity.Type == ActivityType.WorldBoss && running) {
-                    StopFortressRun(runners, TotemPos(activity));
+                    StopFortressRuns(TotemPos(activity));
                     EndAfterRestart(clan, activity, "$clans_log_activity_interrupted");
                 }
             }
@@ -683,29 +717,33 @@ namespace Clans.Server {
         private const string FortressRunnerPrefab = "VF_api_challenge_runner";
 
         private static void EndAfterRestart(ClanRecord clan, ActivityInstance activity, string logToken) {
+            RefundOffering(activity);
+            ArenaService.Release(clan, activity);
             activity.State = ActivityState.Failed;
             activity.EndedUtc = ClanStore.Now;
-            clan.Lockouts.Remove(activity.Type.ToString());
             ClanRules.Log(clan, logToken, Name(activity.Type));
             RemoveWorldObjects(activity);
             Broadcaster.MarkDetail(clan.Id);
         }
 
         // Asks the Valheim Fortress run next to a totem to stop (its next owner carries the request out).
-        private static void StopFortressRun(List<ZDO> runners, Vector3 totem) {
-            foreach (ZDO runner in runners) {
-                if (Utils.DistanceXZ(runner.GetPosition(), totem) > 15f) { continue; }
+        private static void StopFortressRuns(Vector3 totem) {
+            if (ZDOMan.instance == null || totem == Vector3.zero) { return; }
+            int prefab = FortressRunnerPrefab.GetStableHashCode();
+            stampedNear.Clear();
+            ZDOMan.instance.FindSectorObjects(ZoneSystem.GetZone(totem), new SimulationDistance(1, 0, classic: true), stampedNear);
+            foreach (ZDO runner in stampedNear) {
+                if (runner.GetPrefab() != prefab || Utils.DistanceXZ(runner.GetPosition(), totem) > 15f) { continue; }
                 runner.SetOwner(ZDOMan.GetSessionID());
                 runner.Set("api_stop_requested", true);
             }
+            stampedNear.Clear();
         }
 
         private static void Destroy(ZDO zdo) {
             zdo.SetOwner(ZDOMan.GetSessionID());
             ZDOMan.instance.DestroyZDO(zdo);
         }
-
-        // ---------------------------------------------------------------- world objects
 
         // A placer roughly where the totem should go; it puts the totem on open ground near it once someone is there
         // (Gameplay.TotemPlacer), and FindPlacedTotems then points the activity at the totem.
@@ -726,9 +764,10 @@ namespace Clans.Server {
             return zdo;
         }
 
-        // The object an activity's totem of a kind is after a restart: the totem if it stands (any extra copy, and its
-        // placer, are removed), else its placer. False when neither is left.
-        private static bool Reattach(ActivityInstance activity, ClansPrefabs.TotemKind kind,
+        // The object an activity's totem of a kind is after a restart: the totem if it stands, the one nearest where it was
+        // (a World Boss raid's gate is a totem of the same kind; any extra copy, and its placer, are removed), else its
+        // placer. False when neither is left.
+        private static bool Reattach(ActivityInstance activity, ClansPrefabs.TotemKind kind, Vector3 was,
                 Dictionary<(long, ClansPrefabs.TotemKind), List<ZDO>> totems, Dictionary<(long, ClansPrefabs.TotemKind), List<ZDO>> placers,
                 out ZDO zdo, out bool pending) {
             zdo = null;
@@ -736,8 +775,9 @@ namespace Clans.Server {
             totems.TryGetValue((activity.Id, kind), out List<ZDO> standing);
             placers.TryGetValue((activity.Id, kind), out List<ZDO> waiting);
             if (standing != null && standing.Count > 0) {
-                zdo = standing[0];
-                foreach (ZDO extra in standing.Skip(1)) { Destroy(extra); }
+                ZDO nearest = standing.OrderBy(z => Vector3.Distance(z.GetPosition(), was)).First();
+                foreach (ZDO extra in standing.Where(z => z != nearest)) { Destroy(extra); }
+                zdo = nearest;
                 if (waiting != null) {
                     foreach (ZDO placer in waiting) { Destroy(placer); }
                 }
@@ -750,8 +790,6 @@ namespace Clans.Server {
             return true;
         }
 
-        // ---------------------------------------------------------------- pushes
-
         private static void Changed(ClanRecord clan) {
             dirty = true;
             Broadcaster.MarkDetail(clan.Id);
@@ -759,7 +797,7 @@ namespace Clans.Server {
         }
 
         // Progress (a kill, a chest, a wave, a newcomer) only shows on the activity tiles, which the activity
-        // push carries: the clan's detail (log, lockouts) is not resent for it.
+        // push carries: the clan's detail (log) is not resent for it.
         private static void Progressed() {
             dirty = true;
             ClanStore.MarkDirty();
@@ -775,18 +813,12 @@ namespace Clans.Server {
         internal static void SendTo(ClanSender sender) => ClanNet.Send(sender, Op.ActivityState, 0, Write);
 
         private static void Write(ZPackage pkg) {
-            long now = ClanStore.Now;
-            pkg.Write(WeeklyClock.PeriodStart(now));
-            pkg.Write(WeeklyClock.PeriodEnd(now));
-            pkg.Write(WeeklyClock.DebugOffsetSeconds);
             List<(ClanRecord Clan, ActivityInstance Activity)> active = All().Where(e => IsActive(e.Activity)).ToList();
             pkg.Write(active.Count);
             foreach ((ClanRecord clan, ActivityInstance activity) in active) {
                 ActivityInfo.Write(pkg, clan.Id, activity, ClanRules.Account(activity.StartedBy)?.LastCharacterName ?? "");
             }
         }
-
-        // ---------------------------------------------------------------- admin
 
         internal static List<string> AdminDescribe() {
             return All().Where(e => IsActive(e.Activity))
@@ -803,31 +835,16 @@ namespace Clans.Server {
             return true;
         }
 
-        // Lets the clan start an activity type again this week (one type, or every type). Returns the types it had
-        // already done this week; a lockout from an earlier week blocks nothing and is just dropped.
-        internal static List<ActivityType> AdminResetLockouts(ClanRecord clan, ActivityType? only) {
-            long period = WeeklyClock.PeriodStart(ClanStore.Now);
-            List<ActivityType> cleared = new List<ActivityType>();
-            foreach (ActivityType type in Enum.GetValues(typeof(ActivityType))) {
-                if (only != null && type != only) { continue; }
-                if (clan.Lockouts.TryGetValue(type.ToString(), out long start) && start == period) { cleared.Add(type); }
-                clan.Lockouts.Remove(type.ToString());
+        // Cancels the clan's activities (one type, or every type) so they can be started again. Returns those it cancelled.
+        internal static List<ActivityInstance> AdminCancel(ClanRecord clan, ActivityType? only) {
+            List<ActivityInstance> cancelled = clan.Activities.Where(a => IsActive(a) && (only == null || a.Type == only)).ToList();
+            foreach (ActivityInstance activity in cancelled) {
+                RefundOffering(activity);
+                Finish(clan, activity, ActivityState.Cancelled);
+                ClanRules.Log(clan, "$clans_log_activity_reset", Name(activity.Type));
             }
-            if (cleared.Count == 1) {
-                ClanRules.Log(clan, "$clans_log_activity_reset", Name(cleared[0]));
-            } else if (cleared.Count > 1) {
-                ClanRules.Log(clan, "$clans_log_activities_reset");
-            }
-            Changed(clan);
-            return cleared;
+            return cancelled;
         }
-
-        // A running activity still keeps its type from being started again until it ends.
-        internal static List<ActivityInstance> AdminRunning(ClanRecord clan, ActivityType? only) {
-            return clan.Activities.Where(a => IsActive(a) && (only == null || a.Type == only)).ToList();
-        }
-
-        // ---------------------------------------------------------------- names
 
         // A creature's name token (for example $enemy_boar), so each reader sees it in their own language.
         private static string CreatureToken(string prefab) {

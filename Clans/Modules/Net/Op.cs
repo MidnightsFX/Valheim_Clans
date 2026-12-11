@@ -1,6 +1,6 @@
 namespace Clans.Net {
     // Message types on the two Clans channels. The numbers are the wire format: append, never renumber.
-    // 100-199 travel client -> server, 200-299 server -> client.
+    // 100-199 travel client -> server, 200-299 server -> client. Retired in 1.2.0, never reuse: 124, 125, 127-129, 155, 163, 225.
     internal enum Op : ushort {
         None = 0,
 
@@ -22,12 +22,7 @@ namespace Clans.Net {
         EditEmblem = 121,
         EditRanks = 122,
         RequestDetail = 123,
-        DonateTreasury = 124,
-        WithdrawTreasury = 125,
         CancelCreate = 126,
-        ContributeLevel = 127,
-        UpgradeLevel = 128,
-        BuyFeast = 129,
 
         ProposeWar = 130,
         RespondWar = 131,
@@ -55,14 +50,15 @@ namespace Clans.Net {
         MapSharing = 151,
         BountyReport = 152,
 
-        SkillXpBatch = 155,
-
         OpenStorage = 160,
         StorageSnapshot = 161,
         CloseStorage = 162,
-        BuyStorageUpgrade = 163,
+
         // Another mod asking what the clan's shared tabs hold (Clans.API.RequestStorageJson).
         ReadStorage = 164,
+        RegisterHearth = 165,
+        OfferHearth = 166,
+        ScanHearth = 167,
 
         StartActivity = 170,
         CancelActivity = 171,
@@ -73,6 +69,10 @@ namespace Clans.Net {
         TakeRaceChest = 177,
 
         AckDelivery = 180,
+
+        // The clan hall: what can be bought, and buying it (Server.HallService).
+        HallOffer = 185,
+        BuyHall = 186,
 
         // ---- server -> client ----
         Welcome = 200,
@@ -89,8 +89,6 @@ namespace Clans.Net {
         InviteClosed = 222,
         PartyPositions = 223,
         ClanPositions = 224,
-
-        SkillXpShare = 225,
         ClanBounties = 226,
 
         StorageLease = 230,
@@ -99,6 +97,8 @@ namespace Clans.Net {
 
         ActivityState = 240,
         HuntTargetsGlobal = 241,
+        // Go over to a World Boss raid's arena island (Server.ArenaService).
+        ArenaTravel = 242,
 
         RewardGrant = 245,
         Notify = 250,

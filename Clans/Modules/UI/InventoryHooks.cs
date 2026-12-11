@@ -13,28 +13,39 @@ namespace Clans.UI {
     // The toggle is moved rather than copied: InventoryGui.UpdateCharacterStats keeps driving it (SetPVP from
     // isOn, interactable from the combat timer) through its m_pvp field wherever it sits, and the inventory
     // is always open when the window is.
+    //
+    // Auga replaces that row with its own row under the character's name: both buttons go there instead
+    // (Compat/AugaLinks), and the PvP toggle stays in Auga's PvP tab.
     [HarmonyPatch(typeof(InventoryGui), "Awake")]
     internal static class InventoryHooks {
         private const string ButtonName = "Clans_Button";
         private static bool warnedAuga;
 
         private static void Postfix(InventoryGui __instance) {
-            if (ModPresence.Is(ModPresence.Capability.Auga)) {
-                if (warnedAuga == false) {
-                    warnedAuga = true;
-                    Logger.LogInfo("Auga replaces the inventory screen; open the Clans window with the 'Clans Window Hotkey' setting.");
-                }
-                return;
-            }
             // Without the window there is nothing to open, so the PvP toggle stays where it is.
             if (ClansAssets.Prefab("Clans_UI_Window") == null) { return; }
+            bool auga = ModPresence.Is(ModPresence.Capability.Auga);
+            if (auga) {
+                bool added = false;
+                try {
+                    added = AugaLinks.Register(__instance);
+                } catch (System.Exception e) {
+                    Logger.LogError($"Could not add the Clan button to Auga's inventory: {e}");
+                }
+                if (added == false && warnedAuga == false) {
+                    warnedAuga = true;
+                    Logger.LogInfo("This Auga has no place for the Clan button; open the Clans window with the 'Clans Window Hotkey' setting.");
+                }
+            }
+            // The invite panel and the storage tabs need no round buttons: Auga's inventory screen gets them too,
+            // the panel beside the Clans window and the tabs on Auga's container panel (InventoryGui.m_container).
             try {
-                AddButton(__instance);
+                if (auga == false) { AddButton(__instance); }
                 InvitePanel.Create(__instance);
                 StorageTabStrip.Create(__instance);
-                TrackerMenu.Create(__instance);
+                if (auga == false) { TrackerMenu.Create(__instance); }
             } catch (System.Exception e) {
-                Logger.LogError($"Could not add the Clan button to the inventory: {e}");
+                Logger.LogError($"Could not add Clans to the inventory: {e}");
             }
         }
 
@@ -65,8 +76,6 @@ namespace Clans.UI {
             // Hidden until the window is first built and takes it into its header.
             pvp.gameObject.SetActive(false);
         }
-
-        // ---------------------------------------------------------------- hotkey
 
         internal static void Tick() {
             PartyHud.Ensure();

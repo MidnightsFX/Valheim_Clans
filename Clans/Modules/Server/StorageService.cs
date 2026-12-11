@@ -1,4 +1,5 @@
 using Clans.Core;
+using Clans.Gameplay;
 using Clans.Net;
 using Clans.Server.Model;
 using Clans.Settings;
@@ -10,7 +11,8 @@ using UnityEngine;
 
 namespace Clans.Server {
     // Clan storage. Each tab is a 5x4 inventory saved as a base64 Inventory.Save package in the clan record:
-    // the shared tabs the clan has bought, and (once the upgrade is bought) one personal tab per member.
+    // the shared tabs the clan's hall level gives, and (from a level on) one personal tab per member. Members use
+    // it at the Guild Chests in their lit hall, so stored items stay at the hall.
     //
     // One player edits a tab at a time: opening it takes a lease, released on close or disconnect. The client
     // sends the whole tab right after every change; the server compares it with what it had and refuses
@@ -28,7 +30,24 @@ namespace Clans.Server {
         internal const int Height = 4;
         private const int MaxTabBytes = 65536;
 
-        internal enum TabKind : byte { Shared = 0, Personal = 1 }
+        // Coffer: the clan treasury as coins in a container, at the Guild Coffer or a trader.
+        internal enum TabKind : byte { Shared = 0, Personal = 1, Coffer = 2 }
+
+        // Where a tab is opened from. Items go in and out at a Guild Chest in the clan's lit hall; from the Storage
+        // page they can only be taken out, so what was stored before 1.2.0 (when storage opened anywhere) is never
+        // stuck, while nothing new travels in storage. The treasury opens at the Guild Coffer or at a trader.
+        internal enum Access : byte { Page = 0, Chest = 1, Coffer = 2, Trader = 3 }
+
+        // How near the chest or trader a player must be, by the position the server knows, which can be two seconds
+        // old.
+        private const float ChestRange = 15f;
+        private const float TraderRange = 30f;
+        // The traders' camps, where the treasury can be used away from the hall.
+        private static readonly string[] TraderLocations = { "Vendor_BlackForest", "Hildir_camp", "BogWitch_Camp" };
+
+        internal const string CoinsPrefab = "Coins";
+        // The coffer shows at most this many slots of coins, so there is always room to put more in.
+        private const int CofferCoinSlots = Width * Height - 2;
 
         private sealed class Lease {
             internal long Id;
@@ -39,7 +58,18 @@ namespace Clans.Server {
             internal string Account;
             internal string Name;
             internal long LastUsed;
+            internal Access From;
+            // Coffer: each view of the treasury sent to the panel is numbered, and the panel's changes come back with the
+            // number of the view they were made in, so a change made before a new view arrived is measured against the
+            // coins of the view it was made in. Kept: the coins in each recent view, as the player's changes left them.
+            internal int View;
+            internal readonly Dictionary<int, long> CoinsInView = new Dictionary<int, long>();
         }
+
+        // Leases the server took away, kept a few seconds for changes the player made before they heard, so what was
+        // taken out in that moment is not left in storage as well.
+        private const long ClosedGraceSeconds = 10;
+        private static readonly Dictionary<long, (Lease Lease, long Until)> closedByServer = new Dictionary<long, (Lease, long)>();
 
         private static readonly Dictionary<string, Lease> leasesByKey = new Dictionary<string, Lease>();
         private static readonly Dictionary<long, Lease> leasesById = new Dictionary<long, Lease>();
@@ -49,30 +79,44 @@ namespace Clans.Server {
             ClanNet.RegisterServer(Op.OpenStorage, OnOpen);
             ClanNet.RegisterServer(Op.StorageSnapshot, OnSnapshot);
             ClanNet.RegisterServer(Op.CloseStorage, OnClose);
-            ClanNet.RegisterServer(Op.BuyStorageUpgrade, OnBuyUpgrade);
             ClanNet.RegisterServer(Op.ReadStorage, OnRead);
         }
 
         internal static void Reset() {
             leasesByKey.Clear();
             leasesById.Clear();
+            closedByServer.Clear();
         }
 
         private static string Key(long clanId, TabKind kind, int index, string account) {
-            return kind == TabKind.Shared ? $"{clanId}:s:{index}" : $"{clanId}:p:{account}";
+            switch (kind) {
+                case TabKind.Shared: return $"{clanId}:s:{index}";
+                case TabKind.Coffer: return $"{clanId}:c";
+                default: return $"{clanId}:p:{account}";
+            }
         }
-
-        // ---------------------------------------------------------------- open / edit / close
 
         private static void OnOpen(ServerRequest request) {
             TabKind kind = (TabKind)request.Body.ReadByte();
             int index = request.Body.ReadInt();
-            if (ClansConfig.EnableStorage.Value == false) { request.Fail("$clans_err_storage_off"); return; }
+            Access from = (Access)request.Body.ReadByte();
+            ZDOID at = request.Body.ReadZDOID();
+            if (kind != TabKind.Coffer && ClansConfig.EnableStorage.Value == false) { request.Fail("$clans_err_storage_off"); return; }
             ClanRecord clan = ClanRules.ClanOf(request.Sender.Account);
             if (clan == null) { request.Fail("$clans_err_not_in_clan"); return; }
+            string where = CheckAccess(clan, request.Sender, from, at);
+            if (where != null) { request.Fail(where); return; }
 
-            string stored;
-            if (kind == TabKind.Shared) {
+            if ((kind == TabKind.Coffer) != (from == Access.Coffer || from == Access.Trader)) { request.Fail("$clans_err_bad_request"); return; }
+            string stored = "";
+            if (kind == TabKind.Coffer) {
+                ClanPermission perms = ClanRules.Permissions(clan, ClanRules.Member(clan, request.Sender.Account));
+                if (perms.Has(ClanPermission.TreasuryDonate) == false && perms.Has(ClanPermission.TreasuryWithdraw) == false) {
+                    request.Fail("$clans_err_no_permission");
+                    return;
+                }
+                index = 0;
+            } else if (kind == TabKind.Shared) {
                 if (index < 0 || index >= clan.Storage.SharedTabs.Count) { request.Fail("$clans_err_tab_locked"); return; }
                 ClanPermission perms = ClanRules.Permissions(clan, ClanRules.Member(clan, request.Sender.Account));
                 if (perms.Has(ClanPermission.StorageDeposit) == false && perms.Has(ClanPermission.StorageWithdraw) == false) {
@@ -108,38 +152,182 @@ namespace Clans.Server {
                 leasesById[lease.Id] = lease;
             }
             lease.LastUsed = ClanStore.Now;
-            byte[] bytes = Decode(stored);
+            lease.From = from;
+            byte[] bytes = kind == TabKind.Coffer ? CofferView(clan, lease) : Decode(stored);
             Lease opened = lease;
             request.Ok(pkg => {
                 pkg.Write(opened.Id);
                 pkg.Write((byte)opened.Kind);
                 pkg.Write(opened.Index);
                 pkg.Write(bytes);
+                pkg.Write(opened.View);
             });
         }
 
+        // Null when the player may open the clan's storage from there, else why not.
+        private static string CheckAccess(ClanRecord clan, ClanSender sender, Access from, ZDOID at) {
+            switch (from) {
+                case Access.Page: return null;
+                case Access.Trader: return AtTrader(sender.Position) ? null : "$clans_err_coffer_far";
+                case Access.Chest: case Access.Coffer: break;
+                default: return "$clans_err_bad_request";
+            }
+            string prefab = from == Access.Coffer ? ClansPrefabs.GuildCoffer : ClansPrefabs.GuildChest;
+            ZDO chest = ZDOMan.instance != null ? ZDOMan.instance.GetZDO(at) : null;
+            if (chest == null || chest.GetPrefab() != prefab.GetStableHashCode() || chest.GetLong(ClansPrefabs.ClanKey, 0L) != clan.Id) {
+                return "$clans_err_chest_not_yours";
+            }
+            if (HearthService.InLitHall(clan, chest.GetPosition()) == false) { return "$clans_err_chest_hall_cold"; }
+            if (Vector3.Distance(chest.GetPosition(), sender.Position) > ChestRange) { return "$clans_err_chest_far"; }
+            return null;
+        }
+
+        // Whether the point is at one of the traders' camps. A world without them has no traders to go to.
+        private static bool AtTrader(Vector3 point) {
+            if (ZoneSystem.instance == null) { return false; }
+            foreach (string location in TraderLocations) {
+                if (ZoneSystem.instance.FindClosestLocation(location, point, out ZoneSystem.LocationInstance camp) && Utils.DistanceXZ(camp.m_position, point) <= TraderRange) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // A new view of the treasury for the panel: as stacks of coins, as many as fit in all but two slots; the panel
+        // says how much there is in all.
+        private static byte[] CofferView(ClanRecord clan, Lease lease) {
+            Inventory inventory = new Inventory("", null, Width, Height);
+            GameObject prefab = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(CoinsPrefab) : null;
+            ItemDrop drop = prefab != null ? prefab.GetComponent<ItemDrop>() : null;
+            long shown = 0;
+            if (drop != null) {
+                int stackSize = Math.Max(1, drop.m_itemData.m_shared.m_maxStackSize);
+                long left = Math.Min(clan.Treasury, (long)CofferCoinSlots * stackSize);
+                for (int slot = 0; left > 0; slot++) {
+                    ItemDrop.ItemData coins = drop.m_itemData.Clone();
+                    coins.m_dropPrefab = prefab;
+                    coins.m_stack = (int)Math.Min(left, stackSize);
+                    inventory.AddItem(coins, new Vector2i(slot % Width, slot / Width));
+                    left -= coins.m_stack;
+                    shown += coins.m_stack;
+                }
+            }
+            lease.View++;
+            lease.CoinsInView[lease.View] = shown;
+            lease.CoinsInView.Remove(lease.View - 8);
+            ZPackage pkg = new ZPackage();
+            inventory.Save(pkg);
+            return pkg.GetArray();
+        }
+
+        private static void SendCofferView(ClanSender to, ClanRecord clan, Lease lease, string reasonToken) {
+            byte[] view = CofferView(clan, lease);
+            if (to == null) { return; }
+            ClanNet.Send(to, Op.StorageResync, 0, pkg => {
+                pkg.Write(lease.Id);
+                pkg.Write(view);
+                pkg.Write(reasonToken);
+                pkg.Write(lease.View);
+            });
+        }
+
+        // Coins only: their total, or false (and why) for anything else in the panel.
+        private static bool TryCountCoins(byte[] bytes, out long coins, out string error) {
+            coins = 0;
+            if (TryCount(bytes, out Dictionary<string, int> counts, out _, out error) == false) { return false; }
+            string coinKind = CoinsPrefab.GetStableHashCode() + "|";
+            foreach (KeyValuePair<string, int> kind in counts) {
+                if (kind.Key.StartsWith(coinKind, StringComparison.Ordinal) == false) {
+                    error = "something other than coins in the coffer";
+                    return false;
+                }
+                coins += kind.Value;
+            }
+            return true;
+        }
+
+        // What the player did with the coins in their panel (in the numbered view), applied to the treasury.
+        private static void ApplyCoffer(ClanSender sender, ClanRecord clan, Lease lease, byte[] bytes, int view) {
+            if (lease.CoinsInView.TryGetValue(view, out long before) == false) {
+                Logger.LogWarning($"Ignored a Guild Coffer change from {sender} made in a view long replaced.");
+                return;
+            }
+            string error = null;
+            if (TryCountCoins(bytes, out long coins, out string parseError) == false) {
+                error = parseError;
+            } else {
+                long change = coins - before;
+                ClanPermission perms = ClanRules.Permissions(clan, ClanRules.Member(clan, sender.Account));
+                if (change > 0 && perms.Has(ClanPermission.TreasuryDonate) == false) { error = "coins put in without the donate permission"; }
+                if (change < 0 && perms.Has(ClanPermission.TreasuryWithdraw) == false) { error = "coins taken without the withdraw permission"; }
+                if (change < 0 && -change > clan.Treasury) { error = "more coins taken than the treasury holds"; }
+                if (error == null && change != 0) {
+                    lease.CoinsInView[view] = coins;
+                    ClanRules.AddTreasury(clan, change);
+                    ClanRules.Log(clan, change > 0 ? "$clans_log_coffer_in" : "$clans_log_coffer_out", sender.CharacterName, Math.Abs(change).ToString());
+                    ClanStore.MarkDirtySoon();
+                    // The panel is about to load a newer view, which does not have this change in it: send another.
+                    if (view != lease.View && leasesById.ContainsKey(lease.Id)) { SendCofferView(sender, clan, lease, ""); }
+                }
+            }
+            if (error != null) {
+                Logger.LogWarning($"Refused a Guild Coffer change from {sender}: {error}.");
+                if (leasesById.ContainsKey(lease.Id)) { SendCofferView(sender, clan, lease, "$clans_err_storage_refused"); }
+            }
+        }
+
+        // The treasury changed (the player's own coins, a reward, the hall rising, another mod) while a coffer is open:
+        // its panel is given the new count.
+        internal static void OnTreasuryChanged(ClanRecord clan) {
+            foreach (Lease lease in leasesById.Values.Where(l => l.ClanId == clan.Id && l.Kind == TabKind.Coffer).ToList()) {
+                long had = lease.CoinsInView.TryGetValue(lease.View, out long coins) ? coins : -1;
+                if (CoinsToShow(clan) == had) { continue; }
+                SendCofferView(Sessions.Get(lease.Account), clan, lease, "");
+            }
+        }
+
+        private static long CoinsToShow(ClanRecord clan) {
+            GameObject prefab = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(CoinsPrefab) : null;
+            ItemDrop drop = prefab != null ? prefab.GetComponent<ItemDrop>() : null;
+            if (drop == null) { return 0; }
+            return Math.Min(clan.Treasury, (long)CofferCoinSlots * Math.Max(1, drop.m_itemData.m_shared.m_maxStackSize));
+        }
+
+        // Body: lease id, the tab's contents, and (for the coffer) the number of the view they were made in.
         private static void OnSnapshot(ServerRequest request) {
             long id = request.Body.ReadLong();
             byte[] bytes = request.Body.ReadByteArray();
-            Apply(request.Sender, id, bytes, release: false);
+            int view = request.Body.ReadInt();
+            Apply(request.Sender, id, bytes, view, release: false);
         }
 
         private static void OnClose(ServerRequest request) {
             long id = request.Body.ReadLong();
             byte[] bytes = request.Body.ReadByteArray();
-            Apply(request.Sender, id, bytes, release: true);
+            int view = request.Body.ReadInt();
+            Apply(request.Sender, id, bytes, view, release: true);
         }
 
-        private static void Apply(ClanSender sender, long leaseId, byte[] bytes, bool release) {
+        private static void Apply(ClanSender sender, long leaseId, byte[] bytes, int view, bool release) {
             if (leasesById.TryGetValue(leaseId, out Lease lease) == false || lease.Account != sender.Account) {
-                // A tab this server no longer holds for the player: make sure their panel is closed.
-                if (release == false) { SendClosed(sender, leaseId, "$clans_storage_closed"); }
-                return;
+                if (TakeClosed(sender, leaseId, out lease)) {
+                    release = true;
+                } else {
+                    // A tab this server no longer holds for the player: make sure their panel is closed.
+                    if (release == false) { SendClosed(sender, leaseId, "$clans_storage_closed"); }
+                    return;
+                }
             }
             ClanRecord clan = ClanRules.Clan(lease.ClanId);
             if (clan == null || clan.Members.ContainsKey(sender.Account) == false) {
                 Release(lease);
                 if (release == false) { SendClosed(sender, leaseId, "$clans_storage_closed"); }
+                return;
+            }
+            if (lease.Kind == TabKind.Coffer) {
+                ApplyCoffer(sender, clan, lease, bytes, view);
+                lease.LastUsed = ClanStore.Now;
+                if (release) { Release(lease); }
                 return;
             }
             string stored = Stored(clan, lease);
@@ -150,6 +338,7 @@ namespace Clans.Server {
                     pkg.Write(lease.Id);
                     pkg.Write(Decode(stored));
                     pkg.Write("$clans_err_storage_refused");
+                    pkg.Write(0);
                 });
             } else {
                 Store(clan, lease, Convert.ToBase64String(bytes ?? new byte[0]));
@@ -187,12 +376,30 @@ namespace Clans.Server {
             ClanNet.Send(to, Op.StorageClosed, 0, pkg => { pkg.Write(leaseId); pkg.Write(reasonToken ?? ""); });
         }
 
-        // Takes a player's tabs away and closes them on their screen. sharedOnly: their rank changed, which
-        // only matters for shared tabs.
+        // Takes the lease away and closes the tab on the player's screen.
+        private static void CloseByServer(Lease lease, string reasonToken) {
+            Release(lease);
+            closedByServer[lease.Id] = (lease, ClanStore.Now + ClosedGraceSeconds);
+            SendClosed(Sessions.Get(lease.Account), lease.Id, reasonToken);
+        }
+
+        // A change to a tab the server just took away, made before the player heard: it still counts, once, while
+        // nobody else has opened that tab since.
+        private static bool TakeClosed(ClanSender sender, long leaseId, out Lease lease) {
+            lease = null;
+            if (closedByServer.TryGetValue(leaseId, out (Lease Lease, long Until) closed) == false) { return false; }
+            closedByServer.Remove(leaseId);
+            if (closed.Lease.Account != sender.Account || ClanStore.Now > closed.Until) { return false; }
+            if (leasesByKey.TryGetValue(closed.Lease.Key, out Lease holder) && holder.Account != sender.Account) { return false; }
+            lease = closed.Lease;
+            return true;
+        }
+
+        // Takes a player's tabs away and closes them on their screen. sharedOnly: their rank changed, which only
+        // matters for the shared tabs and the coffer.
         internal static void CloseLeasesOf(string account, string reasonToken, bool sharedOnly = false) {
-            foreach (Lease lease in leasesById.Values.Where(l => l.Account == account && (sharedOnly == false || l.Kind == TabKind.Shared)).ToList()) {
-                Release(lease);
-                SendClosed(Sessions.Get(account), lease.Id, reasonToken);
+            foreach (Lease lease in leasesById.Values.Where(l => l.Account == account && (sharedOnly == false || l.Kind != TabKind.Personal)).ToList()) {
+                CloseByServer(lease, reasonToken);
             }
         }
 
@@ -200,21 +407,16 @@ namespace Clans.Server {
             foreach (Lease lease in leasesById.Values.Where(l => l.Account == account).ToList()) { Release(lease); }
         }
 
-        // A lease held by someone no longer online (a disconnect the server missed) is given up, and every tab
-        // closes once clan storage is turned off.
+        // A lease held by someone no longer online (a disconnect the server missed) is given up, and every tab but
+        // the coffer closes once clan storage is turned off.
         internal static void Housekeeping(long now) {
+            foreach (long id in closedByServer.Where(c => now > c.Value.Until).Select(c => c.Key).ToList()) { closedByServer.Remove(id); }
             if (leasesById.Count == 0) { return; }
             if (ClansConfig.EnableStorage.Value == false) {
-                foreach (Lease lease in leasesById.Values.ToList()) {
-                    Release(lease);
-                    SendClosed(Sessions.Get(lease.Account), lease.Id, "$clans_err_storage_off");
-                }
-                return;
+                foreach (Lease lease in leasesById.Values.Where(l => l.Kind != TabKind.Coffer).ToList()) { CloseByServer(lease, "$clans_err_storage_off"); }
             }
             foreach (Lease lease in leasesById.Values.Where(l => Sessions.IsOnline(l.Account) == false).ToList()) { Release(lease); }
         }
-
-        // ---------------------------------------------------------------- validation
 
         // Returns why a change is refused, or null when it is fine.
         private static string Validate(ClanRecord clan, Lease lease, byte[] before, byte[] after) {
@@ -230,6 +432,12 @@ namespace Clans.Server {
             foreach (string item in refused) {
                 previous.TryGetValue(item, out int was);
                 if (next[item] > was) { return "an item clan storage does not accept"; }
+            }
+            if (lease.From == Access.Page) {
+                foreach (KeyValuePair<string, int> item in next) {
+                    previous.TryGetValue(item.Key, out int was);
+                    if (item.Value > was) { return "items put in away from a Guild Chest"; }
+                }
             }
             // Personal tabs belong to their owner.
             if (lease.Kind == TabKind.Personal) { return null; }
@@ -303,8 +511,6 @@ namespace Clans.Server {
                 return new byte[0];
             }
         }
-
-        // ---------------------------------------------------------------- changing stored tabs (feasts, other mods)
 
         // One item in a stored tab: where its bytes are, how many it holds, and the item as read.
         private sealed class StoredItem {
@@ -400,15 +606,6 @@ namespace Clans.Server {
             }
             Save(clan, tabs);
             return TakeResult.Taken;
-        }
-
-        // For feasts: null, or the error token to show.
-        internal static string TakeFromShared(ClanRecord clan, Dictionary<string, int> items, out string openBy) {
-            switch (TryTakeShared(clan, items, out openBy)) {
-                case TakeResult.Short: return "$clans_err_feast_storage_short";
-                case TakeResult.TabOpen: return "$clans_err_feast_storage_open";
-                default: return null;
-            }
         }
 
         // Puts items into the clan's shared tabs, all of them or none; false when they do not fit. Every item needs
@@ -561,8 +758,6 @@ namespace Clans.Server {
             }
         }
 
-        // ---------------------------------------------------------------- reading tabs (other mods)
-
         // What the shared tabs hold. A tab someone has open is as they last sent it.
         internal static StorageContents Contents(ClanRecord clan) {
             StorageContents contents = new StorageContents { ClanId = clan.Id };
@@ -604,45 +799,31 @@ namespace Clans.Server {
             request.Ok(contents.Write);
         }
 
-        // ---------------------------------------------------------------- upgrades
-
-        private static void OnBuyUpgrade(ServerRequest request) {
-            TabKind kind = (TabKind)request.Body.ReadByte();
-            if (ClansConfig.EnableStorage.Value == false) { request.Fail("$clans_err_storage_off"); return; }
-            ClanRecord clan = ClanRules.ClanOf(request.Sender.Account);
-            if (clan == null) { request.Fail("$clans_err_not_in_clan"); return; }
-            if (ClanRules.Can(clan, request.Sender.Account, ClanPermission.UpgradeStorage) == false) { request.Fail("$clans_err_no_permission"); return; }
-
-            StorageSettings settings = ClansSettings.Storage;
-            StorageTabDef def;
-            if (kind == TabKind.Shared) {
-                int index = clan.Storage.SharedTabs.Count;
-                if (index >= settings.SharedTabs.Count) { request.Fail("$clans_err_no_more_tabs"); return; }
-                def = settings.SharedTabs[index];
-            } else {
-                if (clan.Storage.PersonalUnlocked) { request.Fail("$clans_err_already_bought"); return; }
-                def = settings.PersonalTab;
-                if (def == null) { request.Fail("$clans_err_no_more_tabs"); return; }
+        // The clan's hall went cold or is gone: its Guild Chests and Coffer close.
+        internal static void OnHallDark(ClanRecord clan) {
+            foreach (Lease lease in leasesById.Values.Where(l => l.ClanId == clan.Id && (l.From == Access.Chest || l.From == Access.Coffer)).ToList()) {
+                CloseByServer(lease, "$clans_storage_hall_dark");
             }
-            int level = ClanRules.Level(clan);
-            if (level < def.MinClanLevel) { request.Fail("$clans_err_level_too_low", def.MinClanLevel.ToString()); return; }
-            if (clan.Treasury < def.Cost) { request.Fail("$clans_err_treasury_low", clan.Treasury.ToString()); return; }
-
-            ClanRules.AddTreasury(clan, -def.Cost);
-            if (kind == TabKind.Shared) {
-                clan.Storage.SharedTabs.Add("");
-                ApiEvents.StorageChanged(clan, clan.Storage.SharedTabs.Count - 1);
-                ClanRules.Log(clan, "$clans_log_tab_bought", request.Sender.CharacterName, clan.Storage.SharedTabs.Count.ToString(), def.Cost.ToString());
-            } else {
-                clan.Storage.PersonalUnlocked = true;
-                ClanRules.Log(clan, "$clans_log_personal_bought", request.Sender.CharacterName, def.Cost.ToString());
-            }
-            Broadcaster.MarkDetail(clan.Id);
-            ClanStore.MarkDirtySoon();
-            request.Ok();
         }
 
-        // ---------------------------------------------------------------- membership changes
+        // The shared tabs and the personal tab the clan's hall level gives. Tabs are never taken away, so a clan
+        // that has more (bought before 1.2.0, or from a level the server has since lowered) keeps them.
+        internal static void EnsureTabs(ClanRecord clan) {
+            ClanLevelDef perks = ClanRules.Perks(clan);
+            bool changed = false;
+            while (clan.Storage.SharedTabs.Count < perks.StorageTabs) {
+                clan.Storage.SharedTabs.Add("");
+                ApiEvents.StorageChanged(clan, clan.Storage.SharedTabs.Count - 1);
+                changed = true;
+            }
+            if (perks.PersonalTab && clan.Storage.PersonalUnlocked == false) {
+                clan.Storage.PersonalUnlocked = true;
+                changed = true;
+            }
+            if (changed == false) { return; }
+            Broadcaster.MarkDetail(clan.Id);
+            ClanStore.MarkDirtySoon();
+        }
 
         // A member leaving or kicked gets their personal tab back through the mailbox.
         internal static void OnMemberRemoved(ClanRecord clan, string account) {

@@ -47,7 +47,10 @@ namespace Clans.UI.Pages {
             recruiting = UiBind.Get<Toggle>(T, "Form/RecruitingRow/Recruiting");
             if (recruiting != null) { recruiting.isOn = true; }
             if (descriptionField != null) { descriptionField.characterLimit = 500; }
-            if (nameField != null) { nameField.onValueChanged.AddListener(_ => Refresh()); }
+            if (nameField != null) {
+                nameField.onValueChanged.AddListener(_ => Refresh());
+                nameField.onSubmit.AddListener(_ => { if (create != null && create.interactable) { Create(); } });
+            }
             UiBind.OnClick(T, "Form/Buttons/Back", () => ClansWindow.ShowPage("noclan"));
             create = UiBind.OnClick(T, "Form/Buttons/Create", Create);
             emblem = EmblemEditor.Create(UiBind.Find(T, "EmblemHost"), ClansSettings.Emblems.Default);

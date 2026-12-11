@@ -11,7 +11,7 @@ namespace Clans {
         internal static YamlConfigFile<EmblemSettings> EmblemsFile;
         internal static YamlConfigFile<StorageSettings> StorageFile;
         internal static YamlConfigFile<ActivitiesSettings> ActivitiesFile;
-        internal static YamlConfigFile<FeastsSettings> FeastsFile;
+        internal static YamlConfigFile<BanquetsSettings> BanquetsFile;
 
         // Called from Init().
         private static void RegisterConfigFiles() {
@@ -50,11 +50,11 @@ namespace Clans {
                 Validate = ActivitiesSettings.Validate,
                 AllowAdminEdit = true,
             });
-            FeastsFile = Register(new YamlConfigFile<FeastsSettings>("feasts.yaml") {
-                Header = FeastsHeader,
-                Defaults = FeastsSettings.BuildDefaults,
+            BanquetsFile = Register(new YamlConfigFile<BanquetsSettings>("banquets.yaml") {
+                Header = BanquetsHeader,
+                Defaults = BanquetsSettings.BuildDefaults,
                 Apply = parsed => ClansSettings.Apply(parsed),
-                Validate = FeastsSettings.Validate,
+                Validate = BanquetsSettings.Validate,
                 AllowAdminEdit = true,
             });
         }
@@ -70,33 +70,40 @@ namespace Clans {
 #                         permission. The last is the rank new members join at.
 #     Name         string Shown to players. A $token is translated; anything else is shown as typed.
 #     Permissions  list   Any of: ManageApplications, Invite, Kick, Promote, Demote, EditInfo,
-#                         EditEmblem, ManageWar, StartActivities, UpgradeStorage, StorageDeposit,
+#                         EditEmblem, ManageWar, StartActivities, StorageDeposit,
 #                         StorageWithdraw, TreasuryDonate, TreasuryWithdraw, EditRanks, UpgradeClan,
-#                         ClanFeasts
+#                         ClanHall
 #
 # Nobody can kick, promote or demote a member of their own rank or higher.
 #################################################";
 
         private const string LevelsHeader = @"#################################################
-# Clans - Levels
+# Clans - Hall levels
 #
-# Clans earn experience from activities and wars. Each entry is one level, starting at level 1.
-# A clan does not level up by itself: once it has the experience, its members hand in the
-# resources (from the Level tab of the Clans window), and a rank with the UpgradeClan permission
-# upgrades it, paying TreasuryCost from the clan treasury.
+# A clan's level is its Guild Hall's. A clan builds one Guild Hearth; the hearth burns, and the
+# area around it is the clan's hall, while the pieces and stations its level asks for stand
+# within its radius. Members raise the hall by putting the next level's resources into the
+# hearth. It rises once they are all in, the treasury holds TreasuryCost and the next level's
+# pieces and stations stand within the next level's radius. Each entry is one level, from 1.
 #
-#   XpRequired          int    Total clan experience needed to reach this level. Level 1 must be 0.
-#   MaxMembers          int    Most members a clan of this level can have.
-#   Resources           list   prefab: amount. Items the members hand in to reach this level
-#                              (prefab names as the spawn command takes them; case matters).
-#   TreasuryCost        int    Coins taken from the clan treasury when upgrading to this level.
-#   XpShareFraction     0-1    Share of each skill gain clanmates in the same party receive.
-#   XpShareRange        metres Within which clanmates in the same party share experience.
-#   XpShareAnyDistance  bool   Clanmates in the same party share at any distance.
-#
-# Party members outside the clan share by the [Experience Sharing] settings in the .cfg; its
-# Clanmates Any Distance setting turns XpShareAnyDistance off for every level.
-# Storage tabs have a minimum clan level (storage.yaml), and so do guild feasts (feasts.yaml).
+#   XpRequired              int    Clan experience (from activities and wars) also needed to
+#                                  reach this level, when the .cfg setting [Guild Hall] Require
+#                                  Clan Experience is on. Level 1 must be 0.
+#   MaxMembers              int    Most members a clan of this level can have.
+#   Resources               list   prefab: amount. Items put into the hearth to reach this level
+#                                  (prefab names as the spawn command takes them; case matters).
+#   TreasuryCost            int    Coins taken from the clan treasury when the hall rises.
+#   MinPieces               int    Player-built pieces that must stand within Radius.
+#   Radius                  metres How far from the hearth the hall reaches. 5 - 200.
+#   Stations                list   Crafting station prefabs that must stand within Radius
+#                                  (each level's full list), e.g. piece_workbench, forge.
+#   StorageTabs             int    Shared storage tabs the clan has.
+#   PersonalTab             bool   Every member also has a personal storage tab.
+#   FeastHealth             number Health a feast eaten in the lit hall adds (Guild Feast).
+#   FeastStamina            number Stamina it adds.
+#   FeastEitr               number Eitr it adds.
+#   FeastMinutesPerComfort  number Minutes the Guild Feast lasts per point of the eater's
+#                                  comfort.
 #################################################";
 
         private const string EmblemsHeader = @"#################################################
@@ -118,25 +125,17 @@ namespace Clans {
         private const string StorageHeader = @"#################################################
 # Clans - Storage
 #
-# Clan storage tabs hold 20 slots each and are bought in order from the clan treasury by ranks
-# with the UpgradeStorage permission.
+# Clan storage tabs hold 20 slots each. A clan has the shared tabs and the personal tab its
+# Guild Hall's level gives (StorageTabs and PersonalTab in levels.yaml), and members use them at
+# the Guild Chests in their lit hall, so stored items stay at the hall. From the Storage tab of
+# the Clans window, items can only be taken out.
 #
-#   SharedTabs     list   One entry per tab, in purchase order.
-#     Cost         int    Coins taken from the clan treasury.
-#     MinClanLevel int    Clan level needed before the tab can be bought.
-#   PersonalTab           The upgrade that gives every member a private tab. Cost, MinClanLevel.
-#
-# Removing a tab from this list does not take it from clans that already bought it.
-#
-# Which items may be put into clan storage (shared and personal tabs). Storage goes wherever its
-# clan goes, so anything allowed in can be carried across the world, past every portal rule.
-# Taking items out is never limited, and race chests are never allowed in.
+# Which items may be put into clan storage (shared and personal tabs). Taking items out is never
+# limited, and race chests are never allowed in.
 #
 #   RestrictItems      bool   Only the items below may be put in. Off: any item may.
-#   AllowUpgradeItems  bool   Every item a clan level asks for (Resources in levels.yaml) may be
-#                             put in, so members can gather them in storage before handing them in.
-#   AllowFeastItems    bool   Every item a guild feast costs (Cost in feasts.yaml, coins aside) may
-#                             be put in, so the clan can pay for feasts from its storage.
+#   AllowUpgradeItems  bool   Every item a hall level asks for (Resources in levels.yaml) may be
+#                             put in, so members can gather them in storage before offering them.
 #   AllowedItems       list   More items that may be put in, by prefab name (as the spawn
 #                             command takes them; case matters), e.g. Wood, Stone, Resin.
 #
@@ -144,11 +143,30 @@ namespace Clans {
 # [Features] Clan Storage setting in the .cfg.
 #################################################";
 
+        private const string BanquetsHeader = @"#################################################
+# Clans - Guild Banquets
+#
+# One Guild Banquet per biome. Members cook a banquet at the Guild Kitchen in their lit Guild
+# Hall, from that biome's vanilla feasts and plenty of its other food, and set it out in the hall
+# with the serving tray, like a feast. It serves 10 plus 2 per clan member, and gives the clan's
+# members who eat from it a stronger, longer Guild Feast effect than a vanilla feast does.
+#
+#   Banquets           list   One entry per biome:
+#     Biome            string Meadows, BlackForest, Swamp, Ocean, Mountain, Plains, Mistlands,
+#                             Ashlands or DeepNorth (the vanilla feast it looks like).
+#     Enabled          bool   Whether the Guild Kitchen cooks it.
+#     Strength         number Times the hall level's Guild Feast bonus (levels.yaml).
+#     Minutes          number Times the Guild Feast's minutes per point of comfort.
+#     Ingredients      list   prefab: amount. What the Guild Kitchen cooks it from.
+#
+# The .cfg setting [Features] Guild Feasts turns hall feasts and banquets off entirely.
+#################################################";
+
         private const string ActivitiesHeader = @"#################################################
 # Clans - Activities
 #
-# Weekly clan activities. Each clan can run each activity once per week (see the Weekly Reset
-# section of the .cfg). Lists marked 'per difficulty' have three entries: Easy, Medium, Hard.
+# Clan activities. A clan runs at most one of each at a time. Lists marked 'per difficulty' have
+# three entries: Easy, Medium, Hard.
 #
 #   DifficultyMultipliers   per difficulty   How much harder Medium and Hard are than Easy.
 #
@@ -159,6 +177,10 @@ namespace Clans {
 #     ParticipantItems    prefab: amount, for every participant.
 #     MagicItems          Random Epic Loot items for every participant (World Boss only).
 #     MagicRarityWeights  Relative chance of Magic, Rare, Epic, Legendary, Mythic.
+#
+#   StartOffering (per difficulty, for every activity): prefab: amount, coins included. What
+#     starting it costs, paid at the Guild Hearth, or for a World Boss at its raid gate as the
+#     fight begins. Left out: the defaults. [] makes starting free.
 #
 #   TrophyHunt
 #     TargetCounts        per difficulty   Creature types to hunt.
@@ -179,8 +201,17 @@ namespace Clans {
 #
 #   WorldBoss (needs Star Level System, Epic Loot and Valheim Fortress)
 #     Bosses              list    Id, Prefab, FortressCreature (Valheim Fortress' name for it),
-#                                 Biome, RequiredKey (only offered once beaten), Enabled.
-#     Waves               int     Total waves; the last is the boss.
+#                                 Biome, RequiredKey (only offered once beaten), Enabled, and
+#                                 Offering: prefab: amount asked on top of StartOffering, e.g.
+#                                 its trophy. Left out: the default boss's; {} asks nothing more.
+#     Waves               int     Waves, the boss's included. With Valheim Fortress API schema 5
+#                                 the boss comes first, then a wave every WaveIntervalSeconds
+#                                 while it stands (the others repeating), at most
+#                                 MaxAliveCreatures alive; its death ends the fight. Before
+#                                 schema 5, the boss is the last wave.
+#     WaveIntervalSeconds int     Seconds between waves while the boss stands (schema 5).
+#     MaxAliveCreatures   int     No new wave while this many creatures are alive (schema 5).
+#                                 0: no limit.
 #     SpawnPoints         per difficulty   Portals around the totem.
 #     MaxCreatures        per difficulty   Most creatures in one wave.
 #     BossHealthMultiplier float  Boss health compared to normal.
@@ -188,33 +219,6 @@ namespace Clans {
 #     BossStars           per difficulty
 #     PerParticipantScale float   Extra boss health and wave size per participant beyond one.
 #     TimeLimitMinutes    int
-#################################################";
-
-        private const string FeastsHeader = @"#################################################
-# Clans - Guild Feasts
-#
-# Clan members can set out a guild feast from the Level tab of the Clans window. It appears right
-# in front of them, anyone may eat from it (clan or not), and it is cleared away after a while.
-# Each is a copy of a vanilla biome feast, named Guild Feast of the <biome>, whose food is stronger
-# and lasts a set time. The member who sets it out pays its cost from their own inventory.
-#
-#   FoodMinutes        int    How long the food lasts once eaten.
-#   LifetimeMinutes    int    How long a feast stands before it is cleared away. It never runs
-#                             out before then: anyone can eat from it as often as the game lets them.
-#   Feasts             list   One entry per feast offered:
-#     Biome            string Meadows, BlackForest, Swamp, Ocean, Mountain, Plains, Mistlands,
-#                             Ashlands or DeepNorth (the vanilla feast it copies).
-#     MinClanLevel     int    Clan level needed before members can set it out.
-#     Health           number Health its food gives.
-#     Stamina          number Stamina its food gives.
-#     Eitr             number Eitr its food gives. With none of the three set, the food is the
-#                             vanilla feast's.
-#     Cost             list   prefab: amount, taken from the member who sets it out. A rank with
-#                             the ClanFeasts permission can have the clan pay instead: Coins from
-#                             the clan treasury, everything else from the clan's shared storage
-#                             tabs (storage.yaml's AllowFeastItems lets those items be stored).
-#
-# The .cfg setting [Features] Guild Feasts turns them off entirely.
 #################################################";
     }
 }
@@ -227,17 +231,17 @@ namespace Clans.Settings {
         internal static EmblemSettings Emblems = EmblemSettings.BuildDefaults();
         internal static StorageSettings Storage = StorageSettings.BuildDefaults();
         internal static ActivitiesSettings Activities = ActivitiesSettings.BuildDefaults();
-        internal static FeastsSettings Feasts = FeastsSettings.BuildDefaults();
+        internal static BanquetsSettings Banquets = BanquetsSettings.BuildDefaults();
 
         // Raised on the main thread after any of them changes, for UI and caches built from them.
         internal static event Action Changed;
 
         internal static void Apply(RanksSettings value) { Ranks = value; Changed?.Invoke(); }
-        // Storage accepts what the levels and feasts ask for, so its list is rebuilt with them.
+        // Storage accepts what the levels ask for, so its list is rebuilt with them.
         internal static void Apply(LevelsSettings value) { Levels = value; Storage.ForgetAccepted(); Changed?.Invoke(); }
         internal static void Apply(EmblemSettings value) { Emblems = value; Changed?.Invoke(); }
         internal static void Apply(StorageSettings value) { Storage = value; Changed?.Invoke(); }
         internal static void Apply(ActivitiesSettings value) { Activities = value; Changed?.Invoke(); }
-        internal static void Apply(FeastsSettings value) { Feasts = value; Storage.ForgetAccepted(); Changed?.Invoke(); }
+        internal static void Apply(BanquetsSettings value) { Banquets = value; Changed?.Invoke(); }
     }
 }

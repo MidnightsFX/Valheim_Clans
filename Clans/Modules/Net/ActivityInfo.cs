@@ -26,6 +26,8 @@ namespace Clans.Net {
         internal int Phase;
         internal bool ChestsSpawned;
         internal string FortressHandle = "";
+        // A raid on an arena island: its Eternal Hall key.
+        internal string ArenaKey = "";
         internal readonly List<HuntTarget> Targets = new List<HuntTarget>();
 
         internal static void Write(ZPackage pkg, long clanId, ActivityInstance a, string startedByName) {
@@ -48,6 +50,7 @@ namespace Clans.Net {
             pkg.Write(a.Phase);
             pkg.Write(a.ChestsSpawned);
             pkg.Write(a.FortressHandle ?? "");
+            pkg.Write(a.ArenaKey ?? "");
             pkg.Write(a.Targets.Count);
             foreach (HuntTarget target in a.Targets) {
                 pkg.Write(target.Prefab ?? "");
@@ -78,6 +81,7 @@ namespace Clans.Net {
                 Phase = pkg.ReadInt(),
                 ChestsSpawned = pkg.ReadBool(),
                 FortressHandle = pkg.ReadString(),
+                ArenaKey = pkg.ReadString(),
             };
             int targets = pkg.ReadInt();
             for (int i = 0; i < targets; i++) {

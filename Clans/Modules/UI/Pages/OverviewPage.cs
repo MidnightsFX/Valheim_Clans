@@ -32,8 +32,6 @@ namespace Clans.UI.Pages {
             UiBind.OnClick(T, "Left/StatusButtons/PostInvite", () => ChatClient.PostInvite(ChatLinkKind.ClanInvite, ChatChannel.Global, result => {
                 if (result.Ok) { ClansWindow.Status(UiBind.Loc("$clans_chat_invite_posted")); } else { ClansWindow.ReportFailure(result); }
             }));
-            UiBind.OnClick(T, "Left/TreasuryButtons/Donate", Donate);
-            UiBind.OnClick(T, "Left/TreasuryButtons/Withdraw", Withdraw);
             UiBind.OnClick(T, "Left/MembershipButtons/Leave", Leave);
             UiBind.OnClick(T, "Left/MembershipButtons/Disband", Disband);
         }
@@ -51,13 +49,12 @@ namespace Clans.UI.Pages {
             UiBind.SetText(T, "Left/Description", string.IsNullOrEmpty(clan.Description) ? UiBind.Loc("$clans_overview_no_description") : clan.Description);
             UiBind.SetText(T, "Left/Status", string.IsNullOrEmpty(clan.Status) ? UiBind.Loc("$clans_overview_no_status") : clan.Status);
             UiBind.SetText(T, "Left/Treasury", UiBind.Loc("$clans_overview_treasury", clan.Treasury));
+            UiBind.SetText(T, "Left/TreasuryWhere", UiBind.Loc("$clans_overview_treasury_where"));
             UiBind.SetActive(T, "Left/EditEmblem", ClanClient.HasPermission(ClanPermission.EditEmblem));
             bool canPost = ClanClient.HasPermission(ClanPermission.Invite) && ChatClient.Available(ChatChannel.Global);
             UiBind.SetActive(T, "Left/StatusButtons", ClanClient.HasPermission(ClanPermission.EditInfo) || canPost);
             UiBind.SetActive(T, "Left/StatusButtons/EditStatus", ClanClient.HasPermission(ClanPermission.EditInfo));
             UiBind.SetActive(T, "Left/StatusButtons/PostInvite", canPost);
-            UiBind.SetActive(T, "Left/TreasuryButtons/Donate", ClanClient.HasPermission(ClanPermission.TreasuryDonate));
-            UiBind.SetActive(T, "Left/TreasuryButtons/Withdraw", ClanClient.HasPermission(ClanPermission.TreasuryWithdraw));
             UiBind.SetActive(T, "Left/MembershipButtons/Disband", leader);
             if (recruiting != null) {
                 recruiting.SetIsOnWithoutNotify(clan.Recruiting);
@@ -111,24 +108,6 @@ namespace Clans.UI.Pages {
                     // The page shows the new status (as the server cleaned it) and its log line straight away.
                     ClientActions.RequestDetail();
                 }));
-        }
-
-        private void Donate() {
-            ConfirmDialog.Prompt(ClansWindow.Root, "$clans_overview_donate", UiBind.Loc("$clans_overview_donate_body", ClientActions.CoinsCarried()), "", 7, true, text => {
-                if (UiFormat.TryParseCoins(text, out int coins)) {
-                    ClientActions.Donate(coins, result => {
-                        if (result.Ok) { ClansWindow.Status(UiBind.Loc("$clans_overview_donated", coins)); } else { ClansWindow.ReportFailure(result); }
-                    });
-                }
-            });
-        }
-
-        private void Withdraw() {
-            ClanDetailInfo clan = ClanClient.MyClan;
-            if (clan == null) { return; }
-            ConfirmDialog.Prompt(ClansWindow.Root, "$clans_overview_withdraw", UiBind.Loc("$clans_overview_withdraw_body", clan.Treasury), "", 7, true, text => {
-                if (UiFormat.TryParseCoins(text, out int coins)) { ClientActions.WithdrawTreasury(coins, ClansWindow.ReportFailure); }
-            });
         }
 
         private void Leave() {
@@ -185,6 +164,8 @@ namespace Clans.UI.Pages {
             Image back = panel.AddComponent<Image>();
             back.sprite = Jotunn.Managers.GUIManager.Instance?.GetSprite("woodpanel_trophys");
             back.type = Image.Type.Sliced;
+            // The look of the window's own panel: the game's lit wood, or Auga's panel under Auga.
+            ClansStyle.Apply(panel);
 
             GameObject inner = new GameObject("Body", typeof(RectTransform));
             inner.transform.SetParent(panel.transform, false);

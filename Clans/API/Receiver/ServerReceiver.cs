@@ -20,8 +20,6 @@ namespace Clans {
 
         public override bool HasFullData() => true;
 
-        // ---------------------------------------------------------------- accounts
-
         public override string GetAccountId(Player player) {
             if (player == null) { return ""; }
             if (player == Player.m_localPlayer) { return GetLocalAccountId(); }
@@ -58,11 +56,11 @@ namespace Clans {
 
         public override bool IsOnline(string accountId) => Sessions.IsOnline(accountId);
 
-        // ---------------------------------------------------------------- clans
-
         public override List<long> GetClanIds() => new List<long>(ClanStore.State.Clans.Keys);
 
         public override bool ClanExists(long clanId) => ClanRules.Clan(clanId) != null;
+
+        public override bool IsHallLit(long clanId) => HearthService.IsLit(ClanRules.Clan(clanId));
 
         public override string GetClanName(long clanId) => ClanRules.Clan(clanId)?.Name ?? "";
 
@@ -108,8 +106,6 @@ namespace Clans {
                 SharedTabs = clan.Storage.SharedTabs.Count,
             };
         }
-
-        // ---------------------------------------------------------------- membership and ranks
 
         public override long GetClanIdOf(string accountId) => ClanRules.Account(accountId)?.ClanId ?? 0;
 
@@ -159,8 +155,6 @@ namespace Clans {
             return ClanRules.Permissions(clan, ClanRules.Member(clan, accountId));
         }
 
-        // ---------------------------------------------------------------- parties and raids
-
         protected override bool TryParty(string accountId, out PartyInfo party) {
             PartyService.Party found = PartyService.PartyOf(accountId);
             party = found == null ? default : new PartyInfo { PartyId = found.Id, RaidId = found.RaidId, Squad = PartyService.SquadOf(found) };
@@ -196,8 +190,6 @@ namespace Clans {
             return view;
         }
 
-        // ---------------------------------------------------------------- treasury
-
         public override long GetTreasury(long clanId) => ClanRules.Clan(clanId)?.Treasury ?? -1;
 
         public override bool AddTreasury(long clanId, long coins, string reason) {
@@ -216,8 +208,6 @@ namespace Clans {
             return true;
         }
 
-        // ---------------------------------------------------------------- storage
-
         public override int GetSharedTabCount(long clanId) => ClanRules.Clan(clanId)?.Storage.SharedTabs.Count ?? -1;
 
         protected override StorageContents Storage(long clanId) {
@@ -235,7 +225,7 @@ namespace Clans {
                 case StorageService.TakeResult.TabOpen: error = "tabOpen"; return false;
             }
             foreach (KeyValuePair<string, int> item in items) {
-                LogReason(clan, "$clans_log_api_storage_out", reason, item.Value.ToString(), ItemToken(item.Key));
+                LogReason(clan, "$clans_log_api_storage_out", reason, item.Value.ToString(), ClanRules.ItemToken(item.Key));
             }
             return true;
         }
@@ -299,13 +289,6 @@ namespace Clans {
             item.m_durability = item.GetMaxDurability();
             item.m_worldLevel = (byte)Game.m_worldLevel;
             return item;
-        }
-
-        // An item's name token for the log (translated by each reader), or its prefab name.
-        private static string ItemToken(string prefab) {
-            GameObject go = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(prefab) : null;
-            ItemDrop drop = go != null ? go.GetComponent<ItemDrop>() : null;
-            return drop != null ? drop.m_itemData.m_shared.m_name : prefab;
         }
 
         // The clan's log gets a line when the calling mod gave a reason; a $token in it is translated for each reader.

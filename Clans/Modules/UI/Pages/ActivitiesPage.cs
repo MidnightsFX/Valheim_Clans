@@ -1,6 +1,7 @@
 using Clans.Client;
 using Clans.Compat;
 using Clans.Core;
+using Clans.Gameplay;
 using Clans.Net;
 using Clans.Server.Model;
 using Clans.Settings;
@@ -10,7 +11,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace Clans.UI.Pages {
-    // The weekly clan activities: one tile each for the Trophy Hunt, the Race and World Boss Battles, with
+    // The clan activities: one tile each for the Trophy Hunt, the Race and World Boss Battles, with
     // what each needs, how a running one is going, and (for ranks that may) difficulty, boss, start and cancel.
     internal sealed class ActivitiesPage : ClanPage {
         internal override string Id => "activities";
@@ -34,13 +35,10 @@ namespace Clans.UI.Pages {
             if (Root != null && Root.activeSelf) { Refresh(); }
         }
 
-        // Time left and the weekly countdown.
         internal override void Tick() => Refresh();
 
         internal override void Refresh() {
             if (ClanClient.InClan == false) { return; }
-            long resetIn = ActivityClient.PeriodEndUtc - ClanClient.ServerNow;
-            UiBind.SetText(T, "Summary", ActivityClient.PeriodEndUtc > 0 ? UiBind.Loc("$clans_activities_reset", UiFormat.Span(resetIn)) : "");
 
             List<ActivityType> shown = Types.Where(Enabled).ToList();
             UiBind.SetActive(T, "Empty", shown.Count == 0 || ClansConfig.EnableActivities.Value == false);
@@ -76,25 +74,28 @@ namespace Clans.UI.Pages {
             UiBind.SetText(tile, "Texts/Progress", progress);
             UiBind.SetActive(tile, "Texts/Progress", progress.Length > 0);
 
-            bool locked = mine == null && ActivityClient.LockedOut(type);
             bool permitted = ClanClient.HasPermission(ClanPermission.StartActivities);
-            bool startable = mine == null && locked == false && string.IsNullOrEmpty(requirement);
-            string lockout = "";
-            if (locked) {
-                lockout = UiBind.Loc("$clans_activity_locked", UiFormat.Span(ActivityClient.PeriodEndUtc - ClanClient.ServerNow));
-            } else if (startable && permitted == false) {
-                lockout = UiBind.Loc("$clans_activity_rank_needed");
+            bool startable = mine == null && string.IsNullOrEmpty(requirement);
+            string status = "";
+            if (startable && permitted == false) {
+                status = UiBind.Loc("$clans_activity_rank_needed");
             } else if (startable) {
-                lockout = UiBind.Loc("$clans_activity_available");
+                status = UiBind.Loc("$clans_activity_available");
             }
-            UiBind.SetText(tile, "Texts/Lockout", lockout);
-            UiBind.SetActive(tile, "Texts/Lockout", lockout.Length > 0);
-
             bool canStart = startable && permitted;
+            // Activities start with an offering at the clan's lit Guild Hearth.
+            bool atHearth = Player.m_localPlayer != null && GuildHall.AtMyHearth(Player.m_localPlayer.transform.position);
+            if (canStart && atHearth == false) { status = UiBind.Loc("$clans_activity_at_hearth"); }
+            if (canStart && atHearth) {
+                string cost = Offering(type, Difficulty(type), BossIdOf(bosses));
+                status = UiBind.Loc(type == ActivityType.WorldBoss ? "$clans_activity_offering_gate" : "$clans_activity_offering", cost);
+            }
+            UiBind.SetText(tile, "Texts/Status", status);
+            UiBind.SetActive(tile, "Texts/Status", status.Length > 0);
             int chosen = Difficulty(type);
             UiBind.SetActive(tile, "Controls/Difficulty", canStart);
             UiBind.SetActive(tile, "Controls/Boss", canStart && type == ActivityType.WorldBoss);
-            UiBind.SetActive(tile, "Controls/Start", canStart);
+            UiBind.SetActive(tile, "Controls/Start", canStart && atHearth);
             UiBind.SetActive(tile, "Controls/Cancel", mine != null && permitted);
 
             Button difficultyButton = UiBind.Get<Button>(tile, "Controls/Difficulty");
@@ -131,12 +132,24 @@ namespace Clans.UI.Pages {
 
         private int Difficulty(ActivityType type) => difficulty.TryGetValue(type, out int value) ? value : 0;
 
+        private string BossIdOf(List<WorldBossDef> bosses) {
+            return bosses != null && bosses.Count > 0 ? bosses[Mathf.Clamp(bossChoice, 0, bosses.Count - 1)].Id : "";
+        }
+
+        // What starting it costs, as "5 Coins, 1 Eikthyr trophy".
+        private static string Offering(ActivityType type, int chosen, string bossId) {
+            Dictionary<string, int> cost = ClansSettings.Activities.OfferingFor(type, chosen, bossId);
+            return cost.Count == 0 ? UiBind.Loc("$clans_activity_offering_none")
+                : string.Join(", ", cost.Select(c => $"{c.Value} {ClientActions.ItemName(c.Key)}"));
+        }
+
         private static void Start(ActivityType type, int chosen, string bossId, string bossName) {
             string name = UiBind.Loc(Server.ActivityService.Name(type));
             string level = UiBind.Loc(Server.ActivityService.Difficulty(chosen));
             string body = type == ActivityType.WorldBoss
                 ? UiBind.Loc("$clans_activity_start_boss_body", name, level, bossName)
                 : UiBind.Loc("$clans_activity_start_body", name, level);
+            body += "\n" + UiBind.Loc(type == ActivityType.WorldBoss ? "$clans_activity_offering_gate" : "$clans_activity_offering", Offering(type, chosen, bossId));
             ConfirmDialog.Ask(ClansWindow.Root, "$clans_activity_start", body, () => ActivityActions.Start(type, chosen, bossId, result => {
                 if (result.Ok) {
                     ClansWindow.Status(UiBind.Loc(type == ActivityType.TrophyHunt ? "$clans_activity_started_hunt" : "$clans_activity_started_totem", name));

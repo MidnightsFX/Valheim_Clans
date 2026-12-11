@@ -5,8 +5,16 @@ using System.Linq;
 using UnityEngine;
 
 namespace Clans.Settings {
+    // What a player may carry through a clan hall teleport (ClansConfig.HallTeleportTo and HallTeleportFrom). The names
+    // are what admins type in the .cfg; never rename them.
+    public enum HallItemRule {
+        EquipmentAndFood,
+        TeleportableItems,
+        AllItems,
+    }
+
     // The BepInEx .cfg entries: single values an admin is likely to tune. Structured data (ranks, levels,
-    // emblems, storage upgrades, activities) lives in the yaml files in ClansYamlConfigs.cs.
+    // emblems, storage, activities, banquets) lives in the yaml files in ClansYamlConfigs.cs.
     //
     // Everything bound through ValConfig.BindServerConfig is IsAdminOnly, so Jotunn pushes the server's
     // value to every client. The "Client" section is bound directly and stays per machine.
@@ -18,6 +26,7 @@ namespace Clans.Settings {
         internal static ConfigEntry<bool> EnableActivities;
         internal static ConfigEntry<bool> EnableBanners;
         internal static ConfigEntry<bool> EnableFeasts;
+        internal static ConfigEntry<bool> EnableClanHalls;
 
         // Clans
         internal static ConfigEntry<int> CreationFee;
@@ -29,6 +38,16 @@ namespace Clans.Settings {
         internal static ConfigEntry<bool> TreasuryWithdrawEnabled;
         internal static ConfigEntry<bool> DisbandRefund;
 
+        // Guild Hall
+        internal static ConfigEntry<bool> RequireClanXp;
+        internal static ConfigEntry<float> HearthSpacing;
+
+        // Clan hall
+        internal static ConfigEntry<int> ClanHallCost;
+        internal static ConfigEntry<float> ClanHallHildirRange;
+        internal static ConfigEntry<HallItemRule> HallTeleportTo;
+        internal static ConfigEntry<HallItemRule> HallTeleportFrom;
+
         // Parties
         internal static ConfigEntry<int> MaxPartySize;
         internal static ConfigEntry<int> MaxSquadsPerRaid;
@@ -36,15 +55,6 @@ namespace Clans.Settings {
         internal static ConfigEntry<int> DisconnectGraceSeconds;
         internal static ConfigEntry<float> PositionRelaySeconds;
         internal static ConfigEntry<float> NearbyInviteRange;
-
-        // Experience sharing
-        internal static ConfigEntry<bool> XpShareEnabled;
-        internal static ConfigEntry<float> XpShareFraction;
-        internal static ConfigEntry<float> XpShareRange;
-        internal static ConfigEntry<bool> XpShareClanmatesAnyDistance;
-        internal static ConfigEntry<string> XpShareExcludedSkills;
-        internal static ConfigEntry<float> XpShareBatchSeconds;
-        internal static ConfigEntry<float> XpShareMaxFactorPerSecond;
 
         // Map
         internal static ConfigEntry<bool> ClanPings;
@@ -66,14 +76,11 @@ namespace Clans.Settings {
         internal static ConfigEntry<int> WarProposalCooldownHours;
         internal static ConfigEntry<int> WarWinnerClanXp;
 
-        // Weekly reset
-        internal static ConfigEntry<DayOfWeek> WeeklyResetDay;
-        internal static ConfigEntry<int> WeeklyResetHourUtc;
-
         // Activities
         internal static ConfigEntry<float> ActivityParticipantRadius;
         internal static ConfigEntry<bool> ActivityPinsForEveryone;
         internal static ConfigEntry<bool> LootRolls;
+        internal static ConfigEntry<bool> WorldBossArenas;
         internal static ConfigEntry<bool> GlobalChat;
         internal static ConfigEntry<int> ChatMaxLength;
         internal static ConfigEntry<int> ChatRateLimit;
@@ -100,16 +107,17 @@ namespace Clans.Settings {
         internal static ConfigEntry<bool> ShareBounties;
         internal static ConfigEntry<bool> AnnounceBounties;
         internal static ConfigEntry<bool> PrivateTombstones;
-
-        private static HashSet<string> excludedSkillsCache;
+        internal static ConfigEntry<bool> AugaLook;
+        internal static ConfigEntry<bool> KeepHudOnScreen;
 
         internal static void Bind() {
             EnableParties = ValConfig.BindServerConfig("Features", "Parties", true, "Lets players form parties and raids.");
             EnableWars = ValConfig.BindServerConfig("Features", "Wars", true, "Lets clans declare war on each other.");
-            EnableStorage = ValConfig.BindServerConfig("Features", "Clan Storage", true, "Lets clans buy and use storage tabs for items. Off: clans only keep coins, in their treasury; items already stored stay there until this is turned back on. Which items may be stored is set in storage.yaml.");
-            EnableActivities = ValConfig.BindServerConfig("Features", "Clan Activities", true, "Lets clans run weekly activities (Trophy Hunt, Race, World Boss Battles).");
+            EnableStorage = ValConfig.BindServerConfig("Features", "Clan Storage", true, "Lets clans store items at the Guild Chests in their hall. Off: clans only keep coins, in their treasury; items already stored stay there until this is turned back on. Which items may be stored is set in storage.yaml.");
+            EnableActivities = ValConfig.BindServerConfig("Features", "Clan Activities", true, "Lets clans run activities (Trophy Hunt, Race, World Boss Battles).");
             EnableBanners = ValConfig.BindServerConfig("Features", "Clan Banners", true, "Lets clan members build clan banners, in seven colours, which show their clan's emblem to everyone. Banners already up keep showing it.");
-            EnableFeasts = ValConfig.BindServerConfig("Features", "Guild Feasts", true, "Lets clan members set out guild feasts, stronger copies of the vanilla feasts that anyone may eat from, unlocked by clan level. Which feasts, their cost and strength are set in feasts.yaml.");
+            EnableFeasts = ValConfig.BindServerConfig("Features", "Guild Feasts", true, "Feasts set out in a lit Guild Hall serve more, and give its clan's members the Guild Feast effect; Guild Banquets are cooked at the Guild Kitchen. Off: feasts set out from then on are plain vanilla feasts, nobody gets the Guild Feast effect, and no banquets are cooked.");
+            EnableClanHalls = ValConfig.BindServerConfig("Features", "Clan Halls", true, "Lets clans buy a hall island from Hildir and teleport to it from the Clans window. Needs Eternal Hall on the server; without it there are no clan halls.");
 
             CreationFee = ValConfig.BindServerConfig("Clans", "Creation Fee", 1000, "Coins the founder pays to create a clan.", false, 0, 100000);
             NameMinLength = ValConfig.BindServerConfig("Clans", "Name Min Length", 3, "Shortest clan name allowed.", false, 1, 32);
@@ -120,21 +128,24 @@ namespace Clans.Settings {
             TreasuryWithdrawEnabled = ValConfig.BindServerConfig("Clans", "Treasury Withdraw Enabled", true, "Lets ranks with the treasury withdraw permission take coins out of the clan treasury.");
             DisbandRefund = ValConfig.BindServerConfig("Clans", "Disband Refund", false, "When a clan disbands, sends its treasury to the leader instead of losing it.");
 
+            RequireClanXp = ValConfig.BindServerConfig("Guild Hall", "Require Clan Experience", false, "A Guild Hall also needs the clan experience its next level asks for (XpRequired in levels.yaml) before it can rise. Clans earn experience from activities and wars. Off: offerings and building alone raise it.");
+            HearthSpacing = ValConfig.BindServerConfig("Guild Hall", "Hearth Spacing", 120f, "Metres a clan's Guild Hearth must stand from another clan's, so two halls never count the same building.", false, 20f, 1000f);
+
+            ClanHallCost = ValConfig.BindServerConfig("Clan Hall", "Cost", 5000, "Coins a clan hall costs, paid from the clan treasury by a rank allowed to buy it.", false, 0, 1000000);
+            ClanHallHildirRange = ValConfig.BindServerConfig("Clan Hall", "Hildir Range", 30f, "Metres from Hildir's camp within which a clan hall can be bought.", true, 5f, 200f);
+            HallTeleportTo = ValConfig.cfg.Bind("Clan Hall", "Teleport To Hall", HallItemRule.TeleportableItems,
+                new ConfigDescription("What players may carry when they teleport to their clan hall. EquipmentAndFood: only weapons, armor, ammo, tools, food and potions. TeleportableItems: anything a portal takes. AllItems: everything, ores included.", null,
+                new ConfigurationManagerAttributes { IsAdminOnly = true }));
+            HallTeleportFrom = ValConfig.cfg.Bind("Clan Hall", "Teleport From Hall", HallItemRule.TeleportableItems,
+                new ConfigDescription("What players may carry when they teleport back from their clan hall. EquipmentAndFood: only weapons, armor, ammo, tools, food and potions. TeleportableItems: anything a portal takes. AllItems: everything, ores included.", null,
+                new ConfigurationManagerAttributes { IsAdminOnly = true }));
+
             MaxPartySize = ValConfig.BindServerConfig("Parties", "Max Party Size", 5, "Players in one party (squad).", false, 2, 10);
             MaxSquadsPerRaid = ValConfig.BindServerConfig("Parties", "Max Squads Per Raid", 4, "Parties that can join one raid.", false, 1, 8);
             InviteExpirySeconds = ValConfig.BindServerConfig("Parties", "Invite Expiry Seconds", 60, "Seconds before an unanswered party invite lapses.", false, 10, 600);
             DisconnectGraceSeconds = ValConfig.BindServerConfig("Parties", "Disconnect Grace Seconds", 120, "Seconds a disconnected player keeps their party slot.", false, 0, 1800);
             PositionRelaySeconds = ValConfig.BindServerConfig("Parties", "Position Relay Seconds", 2f, "Seconds between party position and health updates (and clan map positions).", true, 0.5f, 10f);
             NearbyInviteRange = ValConfig.BindServerConfig("Parties", "Nearby Invite Range", 40f, "Metres within which players show in the Nearby invite list.", false, 5f, 200f);
-
-            XpShareEnabled = ValConfig.BindServerConfig("Experience Sharing", "Enabled", true, "Party members share part of the skill experience they gain.");
-            XpShareFraction = ValConfig.BindServerConfig("Experience Sharing", "Fraction", 0.25f, "Share of each skill gain that party members outside the gainer's clan receive. Clanmates receive the share their clan's level gives (levels.yaml).", false, 0f, 1f);
-            XpShareRange = ValConfig.BindServerConfig("Experience Sharing", "Range", 50f, "Metres within which party members outside the gainer's clan share experience. Clanmates use their clan level's range (levels.yaml).", false, 5f, 500f);
-            XpShareClanmatesAnyDistance = ValConfig.BindServerConfig("Experience Sharing", "Clanmates Any Distance", true, "Lets clanmates in the same party share experience at any distance once their clan's level allows it (XpShareAnyDistance in levels.yaml). Off: never.");
-            XpShareExcludedSkills = ValConfig.BindServerConfig("Experience Sharing", "Excluded Skills", "Run,Jump,Swim,Sneak", "Comma-separated skill names that are never shared.");
-            XpShareBatchSeconds = ValConfig.BindServerConfig("Experience Sharing", "Batch Seconds", 2f, "Seconds of skill gains bundled into one network message.", true, 0.5f, 10f);
-            XpShareMaxFactorPerSecond = ValConfig.BindServerConfig("Experience Sharing", "Max Factor Per Second", 10f, "Cap on how much skill gain one player can share per second, against exploits.", true, 0.5f, 100f);
-            XpShareExcludedSkills.SettingChanged += (_, _) => excludedSkillsCache = null;
 
             ClanPings = ValConfig.BindServerConfig("Map", "Clan Pings", true, "Lets players send their map pings to their clan only, with a switch on the large map.");
             ClanPositions = ValConfig.BindServerConfig("Map", "Clan Positions", true, "Lets players show their map position to their clan only, with a switch on the large map.");
@@ -152,13 +163,9 @@ namespace Clans.Settings {
             WarProposalCooldownHours = ValConfig.BindServerConfig("Wars", "Redeclare Cooldown Hours", 24, "Hours before the same two clans can go to war again.", false, 0, 720);
             WarWinnerClanXp = ValConfig.BindServerConfig("Wars", "Winner Clan XP", 500, "Clan experience for winning a war by kill target.", false, 0, 100000);
 
-            WeeklyResetDay = ValConfig.cfg.Bind("Weekly Reset", "Day", DayOfWeek.Monday,
-                new ConfigDescription("Day of the week clan activities reset.", null,
-                new ConfigurationManagerAttributes { IsAdminOnly = true }));
-            WeeklyResetHourUtc = ValConfig.BindServerConfig("Weekly Reset", "Hour UTC", 0, "Hour of the day (UTC) clan activities reset.", false, 0, 23);
-
             ActivityParticipantRadius = ValConfig.BindServerConfig("Activities", "Participant Radius", 60f, "Metres from an activity totem within which clan members count as taking part.", false, 10f, 500f);
             LootRolls = ValConfig.BindServerConfig("Activities", "Loot Rolls", true, "Members who take part in an activity together in a party or raid roll Need, Greed or Pass for its magic item rewards, dropped at the activity. Needs Item Favorite Framework (with its loot rolls on) and Epic Loot on the server; otherwise rewards arrive by mailbox.");
+            WorldBossArenas = ValConfig.BindServerConfig("Activities", "World Boss Arenas", true, "With Eternal Hall, World Boss raids are fought on an arena island for the boss's biome: the clan members at the raid gate are sent over when the fight begins, and come back to the gate by the island's monument. Off, or without Eternal Hall: the fight happens at the raid gate.");
             ActivityPinsForEveryone = ValConfig.BindServerConfig("Activities", "Map Markers For Everyone", true, "Every player sees every clan's activity totems and race destinations on the map. Off: only the clan's own members see them.");
 
             GlobalChat = ValConfig.BindServerConfig("Chat", "Global Chat", true, "A server-wide chat channel (/g), where players can also post party and clan invites.");
@@ -173,6 +180,7 @@ namespace Clans.Settings {
             ChatPanel = ValConfig.cfg.Bind("Client", "Chat Panel", true, "Replaces the chat window with the Clans chat panel (tabs for Global, Clan, Party and Raid, clickable links). Off, or with Chatter installed, Clans chat lines go into the usual chat window. Takes effect on the next login.");
             ChatIdleOpacity = ValConfig.cfg.Bind("Client", "Chat Idle Opacity", 0f, new BepInEx.Configuration.ConfigDescription("How visible the chat panel stays while nobody is chatting: 0 hides it, 1 keeps it fully visible.", new BepInEx.Configuration.AcceptableValueRange<float>(0f, 1f)));
             ChatTimestamps = ValConfig.cfg.Bind("Client", "Chat Timestamps", true, "Shows the time of each chat message in the chat panel.");
+            KeepHudOnScreen = ValConfig.cfg.Bind("Client", "Keep HUD On Screen", false, "Keeps the chat panel, party frame and activity tracker wholly on screen. Off: they may hang past the edge of the screen, as long as their top and a strip of them stay on it.");
             ChatPanelRect = ValConfig.cfg.Bind("Client", "Chat Panel Position", "", "Where the chat panel sits and how big it is (x, y, width, height from the bottom-left); set by dragging it. Empty: the default spot.");
             TrackerPosition = ValConfig.cfg.Bind("Client", "Tracker Position", "", "Where the activity tracker sits, as fractions of the screen (x, y from the bottom-left); set from the Layout button in the Clans window. Empty: next to the minimap.");
             PartyFramePosition = ValConfig.cfg.Bind("Client", "Party Frame Position", "", "Where the party frame sits, as fractions of the screen (x, y from the bottom-left); set from the Layout button in the Clans window. Empty: the default spot at the left.");
@@ -185,6 +193,7 @@ namespace Clans.Settings {
             ShareBounties = ValConfig.cfg.Bind("Client", "Share Bounties", false, "Your clan sees the areas of your Epic Loot bounties on their maps, so they can help. Also switched on the large map.");
             AnnounceBounties = ValConfig.cfg.Bind("Client", "Announce Bounties", false, "When you take a bounty while sharing them, a line in clan chat shows your clanmates where it is.");
             PrivateTombstones = ValConfig.cfg.Bind("Client", "Private Tombstones", false, "Only you can open your tombstones, not your clanmates. Applies to tombstones made from then on; alt-use (Shift + E) on one of your own tombstones switches that one.");
+            AugaLook = ValConfig.cfg.Bind("Client", "Auga Look", true, "With Auga installed, the Clans window, its dialogs and the Clans HUD take Auga's look. Off: they keep the game's own look. Takes effect on the next login.");
         }
 
         // Whether the activity tracker shows this kind of activity.
@@ -194,18 +203,6 @@ namespace Clans.Settings {
                 case Server.Model.ActivityType.Race: return TrackRace;
                 default: return TrackWorldBoss;
             }
-        }
-
-        internal static bool IsSkillExcluded(Skills.SkillType skill) {
-            if (excludedSkillsCache == null) {
-                excludedSkillsCache = new HashSet<string>(
-                    (XpShareExcludedSkills.Value ?? "")
-                        .Split(',')
-                        .Select(s => s.Trim())
-                        .Where(s => s.Length > 0),
-                    StringComparer.OrdinalIgnoreCase);
-            }
-            return excludedSkillsCache.Contains(skill.ToString());
         }
     }
 }

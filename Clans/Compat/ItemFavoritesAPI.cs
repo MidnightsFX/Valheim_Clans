@@ -337,9 +337,7 @@ namespace ItemFavoriteFrameworkAPI {
             removeItemClickHandler?.Invoke(handler);
         }
 
-        // -------------------------------------------------------------------------------------------------
         // Wishlist (API 3)
-        // -------------------------------------------------------------------------------------------------
 
         /// <summary>API 3. The item matches an entry of the local player's wishlist.</summary>
         public static bool IsItemWishlisted(ItemDrop.ItemData item) {
@@ -436,9 +434,7 @@ namespace ItemFavoriteFrameworkAPI {
             removeItemNameProvider?.Invoke(provider);
         }
 
-        // -------------------------------------------------------------------------------------------------
         // Shared wishlists (API 3; the server must run the framework)
-        // -------------------------------------------------------------------------------------------------
 
         /// <summary>API 3. {"iff":true,"rolls":true,"wishlists":true,...}; "iff" stays false until the server answered.</summary>
         public static string GetServerFeaturesJson() {
@@ -464,9 +460,7 @@ namespace ItemFavoriteFrameworkAPI {
             return getWantedByJson != null ? getWantedByJson(item) : "[]";
         }
 
-        // -------------------------------------------------------------------------------------------------
         // Loot rolls (API 3; the server must run the framework with EnableLootRolls on)
-        // -------------------------------------------------------------------------------------------------
 
         /// <summary>API 3. Whether a roll asked for on this machine can start right now.</summary>
         public static bool IsRollingAvailable() {

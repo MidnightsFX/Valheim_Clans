@@ -57,9 +57,5 @@ namespace Clans.UI.Pages {
         internal static string RankName(Core.RankDef rank) {
             return rank == null ? "" : UiBind.Loc(rank.Name);
         }
-
-        internal static bool TryParseCoins(string text, out int coins) {
-            return int.TryParse((text ?? "").Trim(), out coins) && coins > 0;
-        }
     }
 }

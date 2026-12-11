@@ -8,6 +8,8 @@ namespace Clans.Compat {
         internal const string StarLevelSystemGuid = "MidnightsFX.StarLevelSystem";
         internal const string EpicLootGuid = "randyknapp.mods.epicloot";
         internal const string ValheimFortressGuid = "MidnightsFX.ValheimFortress";
+        // Clan halls are islands Eternal Hall keeps (Compat/EternalHallApi.cs).
+        internal const string EternalHallGuid = "MidnightsFX.EternalHall";
         // Incompatible: BepInEx does not load Clans when either is installed (see ClansPlugin).
         internal const string GroupsGuid = "org.bepinex.plugins.groups";
         internal const string GuildsGuid = "org.bepinex.plugins.guilds";
@@ -23,6 +25,7 @@ namespace Clans.Compat {
             // 8 and 16 were Groups and Guilds.
             Auga = 32,
             Chatter = 64,
+            EternalHall = 128,
         }
 
         private static bool checkedOnce;
@@ -43,6 +46,7 @@ namespace Clans.Compat {
                     if (Has(ValheimFortressGuid)) { local |= Capability.ValheimFortress; }
                     if (Has(AugaGuid)) { local |= Capability.Auga; }
                     if (Has(ChatterGuid)) { local |= Capability.Chatter; }
+                    if (Has(EternalHallGuid)) { local |= Capability.EternalHall; }
                 }
                 return local;
             }

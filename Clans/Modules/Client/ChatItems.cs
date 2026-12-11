@@ -48,8 +48,6 @@ namespace Clans.Client {
             chat.m_input.MoveTextEnd(false);
         }
 
-        // ---------------------------------------------------------------- linking from an inventory
-
         [HarmonyPatch(typeof(InventoryGrid), "OnRightDown")]
         private static class RightClickPatch {
             private static bool Prefix(InventoryGrid __instance, UIInputHandler element) {
@@ -107,8 +105,6 @@ namespace Clans.Client {
             return links;
         }
 
-        // ---------------------------------------------------------------- names
-
         // The name shown in the input and sent as the link's label: Epic Loot's magic name when there is one.
         internal static string PlainName(ItemDrop.ItemData item) {
             string name = BareName(item);
@@ -144,8 +140,6 @@ namespace Clans.Client {
             }
             return builder.ToString();
         }
-
-        // ---------------------------------------------------------------- the item on the wire
 
         // The prefab's name, then vanilla's own item save format (what chests and tombstones use).
         internal static byte[] Serialize(ItemDrop.ItemData item) {

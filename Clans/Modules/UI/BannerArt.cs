@@ -212,8 +212,6 @@ namespace Clans.UI {
             UnityEngine.Object.Destroy(art.Texture);
         }
 
-        // ---------------------------------------------------------------- the cloth
-
         private static bool Build(Mesh vanilla) {
             if (vanilla.isReadable == false) { return Unexpected("its mesh cannot be read"); }
             Vector3[] vertices = vanilla.vertices;
@@ -394,8 +392,6 @@ namespace Clans.UI {
             if (fabric.Normal != null) { material.SetTexture(BumpMap, fabric.Normal); }
             return material;
         }
-
-        // ---------------------------------------------------------------- painting
 
         private static Art Paint(string key, Fabric fabric, EmblemData emblem) {
             Material layer = LayerMaterial();

@@ -1,9 +1,9 @@
 # Clans
 
-Clans for Valheim, inspired by the guilds of Guild Wars. Levels, member ranks, weekly activities, shared storage and party support.
+Clans for Valheim, inspired by the guilds of Guild Wars. A Guild Hall your clan builds in the world, member ranks, clan activities, shared storage and party support.
 
 Around that, Clans adds what several large groups need to share one server, whether they play together or
-against each other: parties and raids, shared skill experience, clan wars, chat channels, clan-only map
+against each other: parties and raids, clan wars, chat channels, clan-only map
 sharing and tombstones that only your clan can open.
 
 ![The Clans window](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanLandingPage.png?raw=true)
@@ -22,16 +22,18 @@ Favorite Framework. Clans must be installed on the server and on every client.
 ## The Clans window
 
 Open it with the **Clan** button in the row of round buttons at the top right of the inventory. The vanilla PvP
-toggle moves into the window's header. If another mod replaces the inventory screen (such as Auga), set a
-hotkey for the window in the client settings instead.
+toggle moves into the window's header. With Auga, the Clan button is in the row of buttons under your character's
+name instead, and the PvP toggle stays in Auga's PvP tab. If another mod replaces the inventory screen, set a hotkey
+for the window in the client settings instead.
 
 - **Without a clan**, the window lists the server's clans so you can apply to one, or found your own for a fee.
-- **In a clan**, it has the Overview, Level, Members, War, Activities, Storage and Party tabs.
+- **In a clan**, it has the Overview, Members, War, Activities, Storage, Hall and Party tabs (Hall only
+  with Eternal Hall on the server).
 
 ## Parties and raids
 
-- **Parties of up to five.** Party members share part of the skill experience they gain, show on each other's
-  map and cannot hurt each other, even with PvP on.
+- **Parties of up to five.** Party members show on each other's map and cannot hurt each other, even with
+  PvP on.
 - **Raids** join up to four parties under one raid leader, who can move members between squads.
 - **Invite from the Party tab.** Pick from the players nearby, your clanmates or everyone online, or search by
   name.
@@ -66,11 +68,32 @@ The emblem shows above your clanmates' heads and on your clan's banners.
 
 ### Treasury and storage
 
-Members donate coins to the treasury, which pays for storage tabs, clan levels and guild feasts. Shared storage
-tabs are bought from the treasury, and a later upgrade gives every member a personal tab too. Storage opens
-from anywhere and goes wherever its clan goes, so the server decides which items may be stored.
+The treasury lives in the **Guild Coffer**, a chest in your Guild Hall: open it and the treasury shows as coins
+to put in or, if your rank may, take out. Away from home, the **Clan coffer** button on Haldor's, Hildir's and the
+Bog Witch's store does the same.
+
+Clan storage opens at the **Guild Chests** in your lit hall, and every Guild Chest opens the same tabs. The hall's
+level gives the shared tabs, and from level 3 a personal tab for every member. What you store stays at the hall;
+the Storage tab of the Clans window only lets items be taken out, and the panel says what clan storage takes.
+With clan storage turned off on the server, the treasury still works.
+
+| A Guild Chest | The Guild Coffer |
+|---|---|
+| ![A Guild Chest open](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildChest.png?raw=true) | ![The Guild Coffer open](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildCoffer.png?raw=true) |
 
 ![Storage tab](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanStorage.png?raw=true)
+
+### Hall island
+
+With Eternal Hall installed, a clan can also own a hall island: an island of its own beyond the edge of the world,
+in the biome it chooses. A rank allowed to buy the hall goes to Hildir and uses her alt-use (Shift + E) to open the Hall
+tab, where the islands are for sale for treasury coins. A clan has one hall, and gives it back when it disbands.
+
+Every member can then teleport to the island from the Hall tab, and back again with Return or the island's
+monument, which brings them to where they left from (or to their spawn point). The server decides what players
+may carry each way: only weapons, armor, tools, food and potions; anything a portal takes; or everything.
+
+![Hall tab](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/HallTab.png?raw=true)
 
 ### Wars
 
@@ -89,16 +112,21 @@ also make theirs private.
 
 ![A locked tombstone](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/War3.png?raw=true)
 
-### Weekly activities
+### Clan activities
 
-Each clan can run each activity once a week, on Easy, Normal or Hard, for clan experience, treasury coins and
-rewards for everyone who took part.
+A clan starts an activity at its lit Guild Hearth (alt-use on the hearth), on Easy, Normal or Hard, with an
+offering, and runs one of each at a time. There are no weekly lockouts: a clan runs them as often as it can pay.
+Each pays out clan experience, treasury coins and rewards for everyone who took part.
 
 - **Trophy Hunt:** hunt the creatures your clan is given, bosses included. Every member's kills count.
-- **Race:** carry chests from a start totem to a destination far away. Carts and ships may carry them, portals
-  may not.
-- **World Boss Battles:** hold a totem against waves from the portals around it, then defeat a much stronger
-  boss.
+- **Race:** carry chests from a start totem to a destination far away, a chest beside a finish runestone. Carts
+  and ships may carry them, portals may not.
+- **World Boss Battles:** a raid gate, a stone portal, appears in the boss's biome. The clan gathers there, and a rank allowed to
+  start activities makes the offering (the boss's trophy and coins) to begin. With Eternal Hall, everyone at the
+  gate is sent to an arena island for that biome (without it, the fight is at the gate); members can go through the gate again while the fight runs, and
+  the island's monument brings them back. Nothing can be built on an arena. The boss comes first, and a new wave
+  arrives every few minutes for as long as it stands, so the raid is a race against the swarm. Its death ends the
+  fight.
 
 Party and raid members roll Need, Greed or Pass for an activity's magic item rewards (with Item Favorite
 Framework and Epic Loot). The activity tracker under the minimap shows how your clan's activities are going.
@@ -117,7 +145,8 @@ Global (`/g`), Clan (`/c`), Party (`/p`) and Raid (`/r`) channels, each with its
 ### Movable HUD
 
 Drag the party frame, the activity tracker and the chat panel wherever you like, with the Layout button in the
-window header.
+window header. They may hang past the edge of a small screen; the client setting Keep HUD On Screen keeps them
+wholly on it.
 
 ![Moving the HUD](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/LayoutAdjust.png?raw=true)
 
@@ -127,63 +156,51 @@ window header.
   Loot bounties with clanmates, each with a switch on the large map.
 - **Clan log.** Every important action shows in the Overview tab's recent activity.
 
-## Clan levels
+## The Guild Hall
 
-Clans earn experience from activities and wars, but never level up by themselves. Once a clan has the
-experience, its members hand in the resources from the Level tab, and a rank allowed to upgrade the clan pays
-the coins from the treasury.
+A clan's home is its **Guild Hall**: the ground around its **Guild Hearth**, a hearth a rank allowed to tend it
+builds wherever the clan settles (one per clan, not too close to another clan's). The hearth burns by itself, and
+the hall stands, while enough building and the crafting stations its level asks for stand around it. Build too
+little, or take a station away, and the fire goes out: the hall's chests, coffer and kitchen close until it burns
+again. A clan's level is its hall's.
 
-![Level tab](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanLevel.png?raw=true)
+![A Guild Hall](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildHall.png?raw=true)
 
-What each level gives, by default:
+Members raise the hall by putting what its next level asks for into the fire (use the hearth, or use an item on
+it). It rises once everything is in, the treasury holds the level's coins and the next level's building stands
+around the hearth. The hearth tells members what is still missing. Server admins can also ask for the clan
+experience activities and wars give.
 
-| Level | Clan XP | Members | Clanmate XP share | Share range | Unlocks |
-|---|---|---|---|---|---|
-| 1 | 0 | 10 | 25% | 50 m | 1st storage tab, Meadows feast |
-| 2 | 1,000 | 12 | 27% | 55 m | 2nd storage tab, Black Forest feast |
-| 3 | 2,500 | 15 | 30% | 60 m | Personal storage tab, Swamp and Ocean feasts |
-| 4 | 5,000 | 18 | 32% | 65 m | 3rd storage tab, Mountain feast |
-| 5 | 8,500 | 20 | 35% | Any distance | Plains feast |
-| 6 | 13,000 | 25 | 37% | Any distance | 4th storage tab, Mistlands feast |
-| 7 | 19,000 | 30 | 40% | Any distance | |
-| 8 | 26,000 | 35 | 42% | Any distance | 5th storage tab, Ashlands feast |
-| 9 | 35,000 | 40 | 45% | Any distance | |
-| 10 | 50,000 | 50 | 50% | Any distance | Deep North feast |
+![What the Guild Hearth tells members](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/GuildHearth.png?raw=true)
 
-Clanmate XP share is the part of each skill gain that clanmates in the same party receive.
+Offerings not yet spent on a level are never lost. If the hearth is taken down, they spill out where it stood; if it
+vanished while the server was off, or the clan disbands, they go to the leader's mailbox.
 
-What each upgrade costs, by default:
+What each level asks for and gives, by default:
 
-| Level | Coins | Resources |
-|---|---|---|
-| 2 | 250 | 200 Wood, 150 Stone, 50 Resin, 20 Deer hide |
-| 3 | 500 | 150 Fine wood, 100 Core wood, 30 Bronze, 10 Troll hide |
-| 4 | 1,000 | 100 Ancient bark, 50 Iron, 20 Guck, 20 Withered bone |
-| 5 | 1,500 | 50 Silver, 30 Wolf pelt, 50 Obsidian, 20 Crystal |
-| 6 | 2,500 | 50 Black metal, 50 Linen thread, 30 Tar, 15 Lox pelt |
-| 7 | 3,500 | 100 Yggdrasil wood, 30 Refined eitr, 40 Carapace, 10 Black core |
-| 8 | 5,000 | 100 Blackwood, 30 Flametal, 30 Asksvin hide, 40 Ceramic plate |
-| 9 | 7,500 | 60 Flametal, 50 Charred bone, 10 Morgen sinew, 60 Refined eitr |
-| 10 | 10,000 | 100 Flametal, 20 Black core, 5 Morgen heart, 80 Ceramic plate |
+| Level | Building around the hearth | Offering | Members | Shared tabs |
+|---|---|---|---|---|
+| 1 | 500 pieces within 30 m, workbench, forge | | 10 | 1 |
+| 2 | 700 within 32 m, + cauldron | 200 Wood, 150 Stone, 50 Resin, 20 Deer hide, 250 coins | 12 | 2 |
+| 3 | 900 within 35 m, + stonecutter | 150 Fine wood, 100 Core wood, 30 Bronze, 10 Troll hide, 500 coins | 15 | 2 + personal |
+| 4 | 1,200 within 38 m, + artisan table | 100 Ancient bark, 50 Iron, 20 Guck, 20 Withered bone, 1,000 coins | 18 | 3 |
+| 5 | 1,500 within 40 m, + spinning wheel | 50 Silver, 30 Wolf pelt, 50 Obsidian, 20 Crystal, 1,500 coins | 20 | 3 |
+| 6 | 1,900 within 43 m, + black forge | 50 Black metal, 50 Linen thread, 30 Tar, 15 Lox pelt, 2,500 coins | 25 | 4 |
+| 7 | 2,400 within 46 m, + galdr table | 100 Yggdrasil wood, 30 Refined eitr, 40 Carapace, 10 Black core, 3,500 coins | 30 | 4 |
+| 8 | 3,000 within 49 m | 100 Blackwood, 30 Flametal, 30 Asksvin hide, 40 Ceramic plate, 5,000 coins | 35 | 5 |
+| 9 | 3,800 within 52 m | 60 Flametal, 50 Charred bone, 10 Morgen sinew, 60 Refined eitr, 7,500 coins | 40 | 5 |
+| 10 | 5,000 within 55 m | 100 Flametal, 20 Black core, 5 Morgen heart, 80 Ceramic plate, 10,000 coins | 50 | 5 |
 
-### Guild feasts
+### Feasts in the hall
 
-A member sets out a guild feast from the Level tab, right in front of them. It is a stronger copy of a vanilla
-biome feast that anyone may eat from, clan or not, as often as the game allows, until it is cleared away after
-half an hour. Each costs its biome's cooked meats and crops plus coins, paid by the member, or by the clan's
-treasury and shared storage when their rank allows it.
+Any feast set out inside your lit hall serves 10 plus 2 for every clan member, so the clan's food goes further.
+Clan members who eat from it there also get the **Guild Feast** effect: more health, stamina and eitr (+5 each at
+level 1, more as the hall rises), for one minute per point of your comfort at level 1, up to two and a half at
+level 10. Eat somewhere cosy. Anyone else eats it as a plain feast.
 
-| Feast | Clan level | Health / Stamina / Eitr |
-|---|---|---|
-| Meadows | 1 | 40 / 40 / 5 |
-| Black Forest | 2 | 40 / 40 / 10 |
-| Swamp | 3 | 40 / 40 / 15 |
-| Ocean | 3 | 50 / 50 / 20 |
-| Mountain | 4 | 50 / 50 / 25 |
-| Plains | 5 | 60 / 60 / 30 |
-| Mistlands | 6 | 70 / 70 / 38 |
-| Ashlands | 8 | 80 / 80 / 43 |
-| Deep North | 10 | 90 / 90 / 48 |
+**Guild Banquets** are the grind for the best of it. A **Guild Kitchen**, a cauldron only your lit hall can use,
+cooks one banquet per biome from three of that biome's vanilla feasts and plenty of its other food. Set out with
+the serving tray, a banquet feeds a Guild Feast twice as strong, for half as long again.
 
 ## Clan banners
 
@@ -202,20 +219,25 @@ explains its own settings at the top.
 | File | What it sets |
 |---|---|
 | `ranks.yaml` | The ranks and permissions a newly founded clan starts with. |
-| `levels.yaml` | Each clan level: the experience needed, member limit, upgrade cost and clanmate XP share. |
+| `levels.yaml` | Each Guild Hall level: the building, offering and coins it needs, and its members, storage tabs and Guild Feast. |
 | `emblems.yaml` | The emblem backgrounds, symbols and colours players can pick from. |
-| `storage.yaml` | The price and clan level of each storage tab, and which items may be stored. |
-| `activities.yaml` | The weekly activities: difficulty, targets, bosses and rewards. |
-| `feasts.yaml` | The guild feasts offered: the clan level each needs, its food and its cost. |
+| `storage.yaml` | Which items may be stored. |
+| `activities.yaml` | The activities: offerings, difficulty, targets, bosses, raid waves and rewards. |
+| `banquets.yaml` | The Guild Banquets: what each is cooked from, and how strong and long its Guild Feast is. |
 
 ## Compatibility
 
+- **Eternal Hall:** hall islands a clan buys from Hildir and teleports to, and the arena islands World Boss
+  raids are fought on.
 - **Epic Loot:** magic item rewards, item tooltips in chat, and shared bounties.
-- **Star Level System, Epic Loot and Valheim Fortress** are all needed for the World Boss Battles activity.
+- **Star Level System, Epic Loot and Valheim Fortress** are all needed for World Boss raids; Valheim Fortress
+  0.41 or newer brings the boss first and the timed waves.
 - **Item Favorite Framework:** Need / Greed / Pass rolls for activity loot.
 - **My Little UI:** its item links show in the Clans chat.
 - **Chatter:** Clans chat lines go into Chatter's window.
-- **Auga:** open the Clans window with its hotkey, since Auga replaces the inventory screen.
+- **Auga:** the Clan and activity tracker buttons sit in the row under your character's name, and the Clans
+  window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns
+  the look off). With an older Auga, open the Clans window with its hotkey.
 - **Not compatible** with Smoothbrain's Groups and Guilds mods, which do the same job.
 
 ## For mod authors
@@ -224,3 +246,8 @@ Other mods can ask Clans who is in which clan, party and raid, each clan's level
 rights. On the server they can also add and take a clan's treasury coins and storage items, and hear about
 joins, leaves, rank changes and level ups as they happen. A one-file soft-dependency shim and the full reference are in the
 Clans repository, under `ClansAPI/` and `docs/API.md`.
+
+<!--
+AI_Assisted_Creation: This assembly was partially or fully created with the assistance of generative AI (Claude Code, using Anthropic's Claude models).
+AI_Model_Vendor: Anthropic
+-->

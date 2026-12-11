@@ -68,8 +68,6 @@ namespace Clans.Gameplay {
             return info != null && info.Type == ActivityType.Race && info.State == ActivityState.Running;
         }
 
-        // ---------------------------------------------------------------- where chests may go
-
         internal static bool AllowedIn(Inventory inventory, ItemDrop.ItemData item) {
             if (inventory == null) { return false; }
             foreach (Player player in Player.GetAllPlayers()) {
@@ -148,8 +146,6 @@ namespace Clans.Gameplay {
             }
         }
 
-        // ---------------------------------------------------------------- teleports
-
         [HarmonyPatch(typeof(Player), nameof(Player.TeleportTo))]
         private static class TeleportPatch {
             private static bool Prefix(Player __instance, ref bool __result) {
@@ -159,8 +155,6 @@ namespace Clans.Gameplay {
                 return false;
             }
         }
-
-        // ---------------------------------------------------------------- watchdog and clean-up
 
         internal static void Tick(float dt) {
             Player player = Player.m_localPlayer;

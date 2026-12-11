@@ -1,5 +1,6 @@
 using BepInEx.Configuration;
 using Clans.Client;
+using Clans.Compat;
 using Clans.Net;
 using Clans.Server;
 using Clans.Server.Model;
@@ -242,12 +243,17 @@ namespace Clans.UI {
     //
     // The button is a copy of the crafting panel's repair button (the square wood-framed button other mods,
     // Dverger Automation among them, also copy), which brings vanilla's frame, hover and press tints and tooltip.
+    //
+    // Under Auga the button is a link in Auga's row under the character's name (Compat/AugaLinks), which Auga draws
+    // and shows or hides for us, and the menu opens below it.
     internal sealed class TrackerMenu : MonoBehaviour {
         private const string ButtonName = "Clans_TrackerButton";
         private const float GapLeftOfButton = 6f;
+        private const float GapBelowButton = 6f;
 
         private GameObject button;
         private RectTransform buttonRect;
+        private bool auga;
         private GameObject menu;
         private TemplateList items;
         private readonly List<ActivityInfo> underWay = new List<ActivityInfo>();
@@ -292,6 +298,35 @@ namespace Clans.UI {
             owner.menu = menu;
             owner.items = new TemplateList(UiBind.Find(menu.transform, "List"));
             button.GetComponent<Button>().onClick.AddListener(owner.ToggleMenu);
+            ActivityClient.Changed += owner.Refresh;
+            ClanClient.AccountChanged += owner.Refresh;
+            owner.Refresh();
+        }
+
+        internal static void CreateForAuga(InventoryGui gui) {
+            GameObject prefab = ClansAssets.Prefab("Clans_INV_TrackerMenu");
+            Transform root = gui != null ? gui.m_inventoryRoot : null;
+            if (prefab == null || root == null) { return; }
+
+            GameObject menu = Instantiate(prefab, root, false);
+            menu.name = "Clans_TrackerMenu";
+            ClansStyle.Apply(menu);
+            menu.SetActive(false);
+
+            GameObject holder = new GameObject("Clans_TrackerMenuOwner", typeof(RectTransform));
+            holder.transform.SetParent(root, false);
+            TrackerMenu owner = holder.AddComponent<TrackerMenu>();
+            owner.auga = true;
+            owner.menu = menu;
+            owner.items = new TemplateList(UiBind.Find(menu.transform, "List"));
+            AugaLinks.Add(AugaLinks.TrackerButton, ClansAssets.BundleSprite("clans_tracker"), "$clans_tracker_tooltip", owner.ToggleMenu);
+            owner.button = AugaLinks.Get(AugaLinks.TrackerButton);
+            if (owner.button == null) {
+                Logger.LogWarning("Auga did not add the activity tracker button; it was left out.");
+                Destroy(holder);
+                return;
+            }
+            owner.buttonRect = (RectTransform)owner.button.transform;
             ActivityClient.Changed += owner.Refresh;
             ClanClient.AccountChanged += owner.Refresh;
             owner.Refresh();
@@ -350,14 +385,21 @@ namespace Clans.UI {
             menu.transform.SetAsLastSibling();
         }
 
-        // To the left of the button, top edges level, so it opens over the world rather than the inventory.
+        // To the left of the button, top edges level, so it opens over the world rather than the inventory. Under
+        // Auga, centred below it: left of Auga's row is its own character panel.
         private void Place() {
             RectTransform menuRect = (RectTransform)menu.transform;
             RectTransform parent = (RectTransform)menuRect.parent;
             buttonRect.GetWorldCorners(corners);
+            menuRect.anchorMin = menuRect.anchorMax = parent.pivot;
+            if (auga) {
+                Vector3 bottom = parent.InverseTransformPoint((corners[0] + corners[3]) * 0.5f);
+                menuRect.pivot = new Vector2(0.5f, 1f);
+                menuRect.localPosition = new Vector3(bottom.x, bottom.y - GapBelowButton, 0f);
+                return;
+            }
             Vector3 topLeft = parent.InverseTransformPoint(corners[1]);
             menuRect.pivot = new Vector2(1f, 1f);
-            menuRect.anchorMin = menuRect.anchorMax = parent.pivot;
             menuRect.localPosition = new Vector3(topLeft.x - GapLeftOfButton, topLeft.y, 0f);
         }
 
@@ -370,7 +412,10 @@ namespace Clans.UI {
             if (button == null || menu == null) { return; }
             ActivityTracker.MineUnderWay(underWay);
             bool any = underWay.Count > 0 && ClansConfig.EnableActivities.Value;
-            if (button.activeSelf != any) { button.SetActive(any); }
+            if (button.activeSelf != any) {
+                // Auga keeps its links' visibility for the inventory screens it builds later
+                if (auga) { AugaLinks.SetVisible(AugaLinks.TrackerButton, any); } else { button.SetActive(any); }
+            }
             if (any == false) {
                 if (menu.activeSelf) { menu.SetActive(false); }
                 return;

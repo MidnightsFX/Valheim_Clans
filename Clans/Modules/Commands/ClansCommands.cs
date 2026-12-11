@@ -23,8 +23,6 @@ namespace Clans {
             RegisterAdminCommands();
         }
 
-        // ---------------------------------------------------------------- player commands
-
         private static void RegisterPlayerCommands() {
             _ = new ModCommand($"{CommandPrefix}-state", "Shows what your client knows: your clan, rank, applications and the clans on this server.", State, "clan");
             _ = new ModCommand($"{CommandPrefix}-list", "Lists every clan on this server.", ListClans, "clan");
@@ -78,14 +76,48 @@ namespace Clans {
                 bool open = args.Args.GetString(0, "on").Equals("off", StringComparison.OrdinalIgnoreCase) == false;
                 ClientActions.EditInfo(clan.Status, clan.Description, open, Report(args, open ? "Your clan is recruiting." : "Your clan is closed to applications."));
             }, "clan", input => new List<string> { "on", "off" });
-            _ = new ModCommand($"{CommandPrefix}-donate", "Format: [coins] Puts coins from your inventory into the clan treasury.", args => {
-                int coins = args.Args.GetInt(0, 0);
-                ClientActions.Donate(coins, Report(args, $"Donated {coins} coins."));
+
+            _ = new ModCommand($"{CommandPrefix}-hall", "Shows your clan's hall, whether you are on it, and the halls the server sells.", Hall, "clan");
+            _ = new ModCommand($"{CommandPrefix}-hall-buy", "Format: [island type] Buys your clan a hall from the treasury. Only at Hildir.", args => {
+                string type = args.Args.GetStringFrom(0);
+                ClientActions.BuyHall(type, Report(args, $"Your clan now has a {type} hall."));
+            }, "clan", input => ClanHallClient.Offer?.Types ?? new List<string>());
+            _ = new ModCommand($"{CommandPrefix}-hall-go", "Teleports you to your clan hall.", args => {
+                string refusal = ClanHallClient.GoToHall();
+                if (refusal == null) { args.Output.Info("Teleporting to the clan hall."); } else { args.Output.Error(refusal); }
             }, "clan");
-            _ = new ModCommand($"{CommandPrefix}-takecoins", "Format: [coins] Takes coins out of the clan treasury, if your rank may.", args => {
-                int coins = args.Args.GetInt(0, 0);
-                ClientActions.WithdrawTreasury(coins, Report(args, $"{coins} coins are on their way."));
+            _ = new ModCommand($"{CommandPrefix}-hall-leave", "Teleports you from your clan hall back to where you came from.", args => {
+                string refusal = ClanHallClient.LeaveHall();
+                if (refusal == null) { args.Output.Info("Leaving the clan hall."); } else { args.Output.Error(refusal); }
             }, "clan");
+        }
+
+        private static void Hall(ModCommandArgs args) {
+            if (ClanHallClient.Available == false) { args.Output.Warning("This server has no clan halls (they need Eternal Hall on the server, and Clan Halls on)."); return; }
+            ClanDetailInfo clan = ClanClient.MyClan;
+            if (clan == null) { args.Output.Error("You are not in a clan."); return; }
+            Player player = Player.m_localPlayer;
+            if (clan.HasHall) {
+                Compat.HallIsland island = Compat.EternalHallApi.GetIsland(Compat.EternalHallApi.ClanKey(clan.Id));
+                string where = island == null ? "Eternal Hall has no island for it" : $"island {island.Id} at {island.Center}, arrival {island.ArrivalPoint}, land radius {island.LandRadius:0}";
+                args.Output.Info($"Hall      : {ClanHallClient.TypeName(clan.HallType)}, {where}", log: false);
+                args.Output.Detail($"On it     : {ClanHallClient.OnHall(player)}", log: false);
+            } else {
+                args.Output.Info("Hall      : none", log: false);
+            }
+            if (player != null) {
+                args.Output.Detail($"Going     : {ClansConfig.HallTeleportTo.Value}, blocked: {ClanHallClient.Blocked(player, ClansConfig.HallTeleportTo.Value) ?? "nothing"}", log: false);
+                args.Output.Detail($"Leaving   : {ClansConfig.HallTeleportFrom.Value}, blocked: {ClanHallClient.Blocked(player, ClansConfig.HallTeleportFrom.Value) ?? "nothing"}", log: false);
+                args.Output.Detail($"At Hildir : {ClanHallClient.AtHildir()}", log: false);
+            }
+            ClientActions.RequestHallOffer(result => {
+                if (result.Ok == false) { args.Output.Error(result.Message()); }
+                else {
+                    ClanHallClient.HallOffer offer = ClanHallClient.Offer;
+                    args.Output.Info($"For sale  : {(offer.Open ? string.Join(", ", offer.Types) : "nothing, Eternal Hall is not ready")} at {offer.Cost} coins");
+                }
+                args.Output.Flush();
+            });
         }
 
         // Prints the outcome of a request into the console it was typed in.
@@ -127,7 +159,6 @@ namespace Clans {
                 }
             }
             args.Output.Detail($"Clans on server: {ClanClient.Clans.Count}, players online: {ClanClient.Roster.Count}, wars: {ClanClient.Wars.Count}", log: false);
-            args.Output.Detail($"Week resets in {FormatSpan(ClanClient.PeriodEndUtc - ClanClient.ServerNow)}", log: false);
         }
 
         private static void ListClans(ModCommandArgs args) {
@@ -176,12 +207,6 @@ namespace Clans {
             return Localization.instance != null ? Localization.instance.Localize(text) : text;
         }
 
-        private static string FormatSpan(long seconds) {
-            if (seconds < 0) { seconds = 0; }
-            TimeSpan span = TimeSpan.FromSeconds(seconds);
-            return span.TotalDays >= 1 ? $"{(int)span.TotalDays}d {span.Hours}h" : $"{span.Hours}h {span.Minutes}m";
-        }
-
         private static ClanSummary FindClan(ModCommandArgs args, string name) {
             ClanSummary clan = ClanClient.Clans.Values.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
             if (clan == null) { args.Output.Error($"No clan called '{name}'."); }
@@ -208,13 +233,11 @@ namespace Clans {
         private static List<string> MemberOptions(string[] input) => ClanClient.MyClan?.Members.Select(m => m.Name).ToList() ?? new List<string>();
         private static List<string> ApplicantOptions(string[] input) => ClanClient.MyClan?.Applications.Select(a => a.Name).ToList() ?? new List<string>();
 
-        // ---------------------------------------------------------------- admin commands
-
-        private static readonly string[] AdminSubcommands = { "save", "list", "fakeclan", "fakeapply", "xp", "gold", "level", "war", "week", "activity", "bounties", "disband" };
+        private static readonly string[] AdminSubcommands = { "save", "list", "fakeclan", "fakeapply", "xp", "gold", "level", "hearth", "war", "activity", "bounties", "disband", "hall" };
 
         private static void RegisterAdminCommands() {
             _ = new ModCommand($"{CommandPrefix}-admin",
-                "Format: [save | list | fakeclan name members | fakeapply clan count | xp clan amount | gold clan amount | level clan [+n/-n/n] | war clanA clanB start/end | week +n/-n/reset | activity list/win id/fail id/reset clan [type] | bounties [clan] | disband clan] Server-side clan administration.",
+                "Format: [save | list | fakeclan name members | fakeapply clan count | xp clan amount | gold clan amount | level clan [+n/-n/n] | hearth clan [scan/remove] | war clanA clanB start/end | activity list/win id/fail id/reset clan [type] | bounties [clan] | disband clan | hall clan [remove]] Server-side clan administration.",
                 Admin, "admin", AdminOptions,
                 serverAuthoritative: true, requiresAdmin: true);
         }
@@ -222,20 +245,21 @@ namespace Clans {
         private static List<string> AdminOptions(string[] input) {
             if (input.Length <= 2) { return AdminSubcommands.ToList(); }
             string sub = input[1].ToLowerInvariant();
-            if ((input.Length == 3 && (sub == "fakeapply" || sub == "xp" || sub == "gold" || sub == "level" || sub == "disband" || sub == "war" || sub == "bounties"))
+            if ((input.Length == 3 && (sub == "fakeapply" || sub == "xp" || sub == "gold" || sub == "level" || sub == "disband" || sub == "war" || sub == "bounties" || sub == "hall" || sub == "hearth"))
                 || (input.Length == 4 && sub == "war")) {
                 return ClanClient.Clans.Values.Select(c => c.Name.Replace(' ', '_')).ToList();
             }
             if (sub == "level" && input.Length == 4) {
                 return new List<string> { "+1", "-1" }.Concat(Enumerable.Range(1, ClansSettings.Levels.MaxLevel).Select(l => l.ToString())).ToList();
             }
-            if (sub == "week" && input.Length == 3) { return new List<string> { "+1", "-1", "reset" }; }
             if (sub == "activity" && input.Length == 3) { return new List<string> { "list", "win", "fail", "reset" }; }
             if (sub == "activity" && input.Length == 4 && input[2].ToLowerInvariant() == "reset") {
                 return ClanClient.Clans.Values.Select(c => c.Name.Replace(' ', '_')).ToList();
             }
             if (sub == "activity" && input.Length == 5 && input[2].ToLowerInvariant() == "reset") { return TerminalArgs.Names<ActivityType>(); }
             if (sub == "war" && input.Length == 5) { return new List<string> { "start", "end" }; }
+            if (sub == "hall" && input.Length == 4) { return new List<string> { "remove" }; }
+            if (sub == "hearth" && input.Length == 4) { return new List<string> { "scan", "remove" }; }
             return new List<string>();
         }
 
@@ -253,7 +277,7 @@ namespace Clans {
             string sub = args.Args.GetString(0).ToLowerInvariant();
             switch (sub) {
                 case "save":
-                    ClanStore.Save(force: true);
+                    ClanStore.Save(force: true, wait: true);
                     args.Output.Info("Clans data saved.");
                     break;
                 case "list":
@@ -316,7 +340,7 @@ namespace Clans {
                     ClanRecord clan = AdminClan(args, 1);
                     if (clan == null) { return; }
                     // +n and -n move the level, a bare number sets it, and no number raises it by one. The clan
-                    // skips the experience, resources and treasury cost a member's upgrade would need.
+                    // skips the offerings, coins and building its hall would need.
                     string arg = args.Args.GetString(2, "+1");
                     if (int.TryParse(arg, out int value) == false) { args.Output.Error("Use +n or -n to move the level, or a number to set it."); return; }
                     int current = ClanRules.Level(clan);
@@ -334,10 +358,33 @@ namespace Clans {
                     } else {
                         ClanRules.Log(clan, "$clans_log_level_lowered", level.ToString());
                     }
+                    StorageService.EnsureTabs(clan);
+                    HearthService.Scan(clan);
                     Broadcaster.MarkDetail(clan.Id);
                     Broadcaster.MarkDirectory();
                     ClanStore.MarkDirty();
                     args.Output.Info($"{clan.Name} is now level {level}.");
+                    break;
+                }
+                case "hearth": {
+                    ClanRecord clan = AdminClan(args, 1);
+                    if (clan == null) { return; }
+                    if (clan.Hearth == null) { args.Output.Info($"{clan.Name} has no Guild Hearth."); return; }
+                    string action = args.Args.GetString(2, "").ToLowerInvariant();
+                    if (action == "remove") {
+                        HearthService.Remove(clan, "An admin");
+                        args.Output.Info($"{clan.Name} no longer has a Guild Hearth; the piece stays where it stands, cold.");
+                        return;
+                    }
+                    if (action == "scan") { HearthService.Scan(clan); }
+                    if (clan.Hearth == null) { args.Output.Info($"{clan.Name}'s Guild Hearth is gone."); return; }
+                    HearthService.HallState hall = HearthService.StateOf(clan.Id);
+                    ClanLevelDef perks = ClanRules.Perks(clan);
+                    string missing = hall.MissingStations.Count > 0 ? $", missing {string.Join(", ", hall.MissingStations)}" : "";
+                    string blocker = HearthService.Blocker(clan);
+                    args.Output.Info($"{clan.Name}: hearth at {clan.Hearth.Position}, level {ClanRules.Level(clan)}, {(hall.Lit ? "lit" : "cold")}, "
+                        + $"{hall.Pieces}/{perks.MinPieces} pieces within {perks.Radius} m{missing}; "
+                        + (blocker == null ? "ready to rise." : $"rising waits on {Localization.instance.Localize(blocker)}."));
                     break;
                 }
                 case "war": {
@@ -363,22 +410,6 @@ namespace Clans {
                     args.Output.Info($"{a.Name} and {b.Name} are now at war.");
                     break;
                 }
-                case "week": {
-                    string arg = args.Args.GetString(1, "+1");
-                    if (arg == "reset") {
-                        state.DebugWeekOffsetSeconds = 0;
-                    } else if (int.TryParse(arg, out int weeks)) {
-                        state.DebugWeekOffsetSeconds += weeks * WeeklyClock.Week;
-                    } else {
-                        args.Output.Error("Use +n, -n or reset.");
-                        return;
-                    }
-                    WeeklyClock.DebugOffsetSeconds = state.DebugWeekOffsetSeconds;
-                    ClanStore.MarkDirty();
-                    ActivityService.MarkChanged();
-                    args.Output.Info($"Week clock shifted by {state.DebugWeekOffsetSeconds / WeeklyClock.Week} weeks.");
-                    break;
-                }
                 case "activity": {
                     string action = args.Args.GetString(1, "list").ToLowerInvariant();
                     if (action == "list") {
@@ -401,14 +432,11 @@ namespace Clans {
                             }
                             only = parsed;
                         }
-                        List<ActivityType> cleared = ActivityService.AdminResetLockouts(clan, only);
-                        if (cleared.Count == 0) {
-                            args.Output.Info($"{clan.Name} had not done {(only == null ? "any activity" : only.ToString())} this week, so nothing was locked.");
+                        List<ActivityInstance> cancelled = ActivityService.AdminCancel(clan, only);
+                        if (cancelled.Count == 0) {
+                            args.Output.Info($"{clan.Name} has no {(only == null ? "activity" : only.ToString())} under way, so nothing was cancelled.");
                         } else {
-                            args.Output.Info($"{clan.Name} can start {string.Join(", ", cleared)} again this week.");
-                        }
-                        foreach (ActivityInstance running in ActivityService.AdminRunning(clan, only)) {
-                            args.Output.Warning($"{running.Type} (activity {running.Id}) is still running, so a new one cannot start until it ends ('activity fail {running.Id}' ends it).");
+                            args.Output.Info($"Cancelled {string.Join(", ", cancelled.Select(a => a.Type))} for {clan.Name}; it can be started again.");
                         }
                     } else {
                         args.Output.Error("Use list, win id, fail id or reset clan [type].");
@@ -431,6 +459,21 @@ namespace Clans {
                     if (clan == null) { return; }
                     ClanService.DisbandClan(clan, "an admin");
                     args.Output.Info($"Disbanded {clan.Name}.");
+                    break;
+                }
+                case "hall": {
+                    ClanRecord clan = AdminClan(args, 1);
+                    if (clan == null) { return; }
+                    ClanHallRecord hall = clan.Hall;
+                    if (hall == null) { args.Output.Info($"{clan.Name} has no hall."); return; }
+                    if (args.Args.GetString(2, "").Equals("remove", StringComparison.OrdinalIgnoreCase)) {
+                        HallService.Remove(clan, "An admin");
+                        args.Output.Info($"Took {clan.Name}'s {hall.Type} hall away and gave its island back to Eternal Hall.");
+                        return;
+                    }
+                    Compat.HallIsland island = Compat.EternalHallApi.GetIsland(Compat.EternalHallApi.ClanKey(clan.Id));
+                    string where = island == null ? "Eternal Hall has no island for it" : $"island {island.Id} at {island.Center}";
+                    args.Output.Info($"{clan.Name}: {hall.Type} hall bought by {hall.BoughtBy}, {where}.");
                     break;
                 }
                 default:

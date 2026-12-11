@@ -16,6 +16,7 @@ namespace Clans.Core {
         EditEmblem = 1 << 6,
         ManageWar = 1 << 7,
         StartActivities = 1 << 8,
+        // Retired in 1.2.0 (storage tabs come with the hall level): still named so older rank files and saves parse.
         UpgradeStorage = 1 << 9,
         StorageDeposit = 1 << 10,
         StorageWithdraw = 1 << 11,
@@ -23,12 +24,17 @@ namespace Clans.Core {
         TreasuryWithdraw = 1 << 13,
         EditRanks = 1 << 14,
         UpgradeClan = 1 << 15,
+        // Retired in 1.2.0 (bought guild feasts), like UpgradeStorage.
         ClanFeasts = 1 << 16,
+        ClanHall = 1 << 17,
     }
 
     internal static class ClanPermissions {
-        // Every defined flag. The leader rank always holds all of them, whatever its stored value says.
-        internal static readonly ClanPermission All = Combine((ClanPermission[])Enum.GetValues(typeof(ClanPermission)));
+        // Flags nothing checks any more. They are dropped wherever ranks are read or shown.
+        internal static readonly ClanPermission Retired = ClanPermission.UpgradeStorage | ClanPermission.ClanFeasts;
+
+        // Every flag in use. The leader rank always holds all of them, whatever its stored value says.
+        internal static readonly ClanPermission All = Combine((ClanPermission[])Enum.GetValues(typeof(ClanPermission))) & ~Retired;
 
         internal static ClanPermission Combine(IEnumerable<ClanPermission> flags) {
             ClanPermission result = ClanPermission.None;
@@ -40,7 +46,7 @@ namespace Clans.Core {
         internal static List<ClanPermission> Split(ClanPermission value) {
             List<ClanPermission> result = new List<ClanPermission>();
             foreach (ClanPermission flag in Enum.GetValues(typeof(ClanPermission))) {
-                if (flag != ClanPermission.None && (value & flag) == flag) { result.Add(flag); }
+                if (flag != ClanPermission.None && (Retired & flag) == 0 && (value & flag) == flag) { result.Add(flag); }
             }
             return result;
         }

@@ -1,3 +1,4 @@
+using Clans.Compat;
 using Jotunn.Managers;
 using System;
 using System.Collections.Generic;
@@ -40,20 +41,28 @@ namespace Clans.UI {
         private static GameObject buttonSfx;
         private static GameObject tooltipPrefab;
 
+        // With Auga installed the pieces take Auga's look instead (Compat/AugaSkin.cs). Any placeholder sprite it
+        // leaves (the shadow, bar fills, or everything an Auga without the needed calls cannot restyle) still gets
+        // the game's sprite here.
         internal static void Apply(GameObject root) {
             if (root == null) { return; }
+            bool auga = AugaSkin.Active;
             foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true)) {
                 try {
-                    VanillaFonts.Apply(text, RoleOf(text));
+                    if (auga == false) { VanillaFonts.Apply(text, RoleOf(text)); }
                     if (text.text != null && text.text.StartsWith("$")) { text.text = Localize(text.text); }
                 } catch (Exception e) {
                     Logger.LogDebug($"Clans could not restyle '{text.name}': {e.Message}");
                 }
             }
+            if (auga) { AugaSkin.Apply(root); }
             foreach (Image image in root.GetComponentsInChildren<Image>(true)) { SwapSprite(image); }
-            foreach (Button button in root.GetComponentsInChildren<Button>(true)) { StyleButton(button); }
-            foreach (Toggle toggle in root.GetComponentsInChildren<Toggle>(true)) { StyleToggle(toggle); }
-            foreach (TMP_InputField field in root.GetComponentsInChildren<TMP_InputField>(true)) { StyleField(field); }
+            if (auga == false) {
+                foreach (Button button in root.GetComponentsInChildren<Button>(true)) { StyleButton(button); }
+                foreach (Toggle toggle in root.GetComponentsInChildren<Toggle>(true)) { StyleToggle(toggle); }
+                foreach (TMP_InputField field in root.GetComponentsInChildren<TMP_InputField>(true)) { StyleField(field); }
+            }
+            foreach (Button button in root.GetComponentsInChildren<Button>(true)) { AddSound(button); }
             foreach (ScrollRect scroll in root.GetComponentsInChildren<ScrollRect>(true)) { FixScroll(scroll); }
         }
 
@@ -103,10 +112,12 @@ namespace Clans.UI {
                 // The current tab is disabled (UiBind.SetTabSelected); its label takes the title colour.
                 LabelColors(button, TitleColor);
             }
-            if (button.GetComponent<ButtonSfx>() == null) {
-                GameObject sfx = ButtonSound();
-                if (sfx != null) { button.gameObject.AddComponent<ButtonSfx>().m_sfxPrefab = sfx; }
-            }
+        }
+
+        private static void AddSound(Button button) {
+            if (button.GetComponent<ButtonSfx>() != null) { return; }
+            GameObject sfx = ButtonSound();
+            if (sfx != null) { button.gameObject.AddComponent<ButtonSfx>().m_sfxPrefab = sfx; }
         }
 
         private static void SpriteSwap(Selectable selectable, string highlighted, string pressed, string selected, string disabled, ColorBlock colors) {

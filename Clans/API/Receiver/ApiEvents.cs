@@ -50,8 +50,6 @@ namespace Clans {
             }
         }
 
-        // ---------------------------------------------------------------- server events
-
         internal static void ClanFounded(ClanRecord clan, string account, string name) {
             if (serverEvents.Count == 0) { return; }
             Send(Start("clanFounded", clan).Field("name", clan.Name).Field("account", account).Field("playerName", name));
@@ -89,18 +87,22 @@ namespace Clans {
             Send(Start("levelChanged", clan).Field("level", ClanRules.Level(clan)).Field("previous", previous));
         }
 
+        // The clan's Guild Hall went from cold to lit or back.
+        internal static void HallLitChanged(ClanRecord clan, bool lit) {
+            if (serverEvents.Count == 0) { return; }
+            Send(Start("hallLitChanged", clan).Field("lit", lit));
+        }
+
         internal static void TreasuryChanged(ClanRecord clan, long change) {
             if (serverEvents.Count == 0) { return; }
             Send(Start("treasuryChanged", clan).Field("treasury", clan.Treasury).Field("change", change));
         }
 
-        // A shared tab's contents changed, or (bought) it is new.
+        // A shared tab's contents changed, or the hall's level just added it.
         internal static void StorageChanged(ClanRecord clan, int tab) {
             if (serverEvents.Count == 0) { return; }
             Send(Start("storageChanged", clan).Field("tab", tab));
         }
-
-        // ---------------------------------------------------------------- party and raid events
 
         // Also for a new party, whose leader joins it first.
         internal static void PartyJoined(long partyId, string account) {
@@ -146,8 +148,6 @@ namespace Clans {
             if (serverEvents.Count == 0) { return; }
             Send(Raid("raidDisbanded", raidId));
         }
-
-        // ---------------------------------------------------------------- building events
 
         private static JsonOut Start(string name, ClanRecord clan) => new JsonOut().Object().Field("event", name).Field("clan", clan.Id);
 

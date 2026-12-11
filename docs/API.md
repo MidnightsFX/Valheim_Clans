@@ -139,7 +139,7 @@ the player, a moment after their character spawns. Before that, everyone looks c
 | Endpoint | Returns |
 |---|---|
 | `IsLoaded()` | Clans is installed and its API was found (shim only). |
-| `GetApiVersion()` | The API version, `1` for this one. `0` without Clans. |
+| `GetApiVersion()` | The API version, `2` for this one. `0` without Clans. |
 | `GetPluginVersion()` | Clans' version, e.g. `"1.0.0"`. |
 | `HasEndpoint(string name)` | Whether the installed Clans has the endpoint. |
 | `IsReady()` | There is clan data to answer from. See above. |
@@ -168,7 +168,8 @@ Clan ids are whole numbers above 0 that never change for the clan's lifetime and
 | `ClanExists(long clanId)` | The clan exists. |
 | `GetClanName(long clanId)` | Its name. |
 | `FindClanByName(string name)` | The id of the clan with that name, ignoring case and outer spaces. `0` when none. |
-| `GetClanLevel(long clanId)` | Its level, `1` and up. `0` when there is no such clan. |
+| `GetClanLevel(long clanId)` | Its level (its Guild Hall's), `1` and up. `0` when there is no such clan. |
+| `IsHallLit(long clanId)` | Its Guild Hall is lit: its hearth stands with the building its level asks for. API 2. |
 | `GetMaxClanLevel()` | The highest level the server's `levels.yaml` defines. |
 | `GetMemberCount(long clanId)` | How many members it has. |
 | `GetLeaderId(long clanId)` | Its leader's account. |
@@ -244,12 +245,14 @@ Permission names, also the shim's `Permission*` constants:
 | `EditInfo`, `EditEmblem` | change the clan's status, description and emblem |
 | `EditRanks` | edit the ranks below their own |
 | `ManageWar` | declare war and make peace |
-| `StartActivities` | start the weekly activities |
-| `UpgradeStorage` | buy storage tabs |
+| `StartActivities` | start activities, with an offering at the Guild Hearth (a World Boss at its raid gate) |
 | `StorageDeposit`, `StorageWithdraw` | put items into, or take them from, the shared tabs |
 | `TreasuryDonate`, `TreasuryWithdraw` | give coins to, or take them from, the treasury |
-| `UpgradeClan` | buy the next clan level |
-| `ClanFeasts` | have the clan pay for a guild feast |
+| `UpgradeClan` | tend the Guild Hearth: build it, and take the hall's pieces down |
+| `ClanHall` | buy the clan a hall island from Hildir (with Eternal Hall) |
+
+`UpgradeStorage` and `ClanFeasts` were retired in 1.2.0, when storage tabs came with the hall level and guild feasts
+were no longer bought. `HasPermission` answers `false` for them, and the shim marks their constants obsolete.
 
 On a client, `HasPermission` is known for the local player's own clan only. Everyone else answers `false`.
 
@@ -291,8 +294,8 @@ outside a raid has `raidId` and `squad` `0`.
 | `AddTreasury(long clanId, long coins, string reason)` | Server only. Adds the coins. `false` on a client, for no such clan, or coins below 1. |
 | `TakeTreasury(long clanId, long coins, string reason)` | Server only. Takes the coins, all or none. `false` when it holds fewer. |
 
-Coins in the treasury are a number on the clan's record, not items. Members withdraw them through Clans'
-own window, which delivers real coins.
+Coins in the treasury are a number on the clan's record, not items. Members put coins in and take them out at
+the clan's Guild Coffer, or at a trader's camp, where the treasury shows as real coins.
 
 **Reasons.** Every change takes a `reason`. When it is not empty it goes into the clan's log, which the members
 see, e.g. `"Bounty board: 200 coins went into the treasury."`. Pass `""` to change it silently. A `$token` in the
@@ -300,12 +303,13 @@ reason is translated for each reader, so you can pass your own localization toke
 
 ## Storage
 
-A clan buys shared storage tabs, each a 5 × 4 grid. Members can also unlock personal tabs, which belong to
-their owners and are not part of this API.
+A clan has the shared storage tabs its Guild Hall's level gives, each a 5 × 4 grid, and members use them at the
+Guild Chests in the lit hall. From a level on, members also have personal tabs, which belong to their owners and
+are not part of this API.
 
 | Endpoint | Returns |
 |---|---|
-| `GetSharedTabCount(long clanId)` | Shared tabs the clan has bought. `-1` when unknown here. |
+| `GetSharedTabCount(long clanId)` | Shared tabs the clan has. `-1` when unknown here. |
 | `GetStorageJson(long clanId)` | Server only. What the shared tabs hold, below. |
 | `CountStorageItem(long clanId, string prefab)` | Server only. How many of the item the shared tabs hold, any quality. `-1` on a client. |
 | `RequestStorageJson(Action<bool, string> callback)` | Client. Asks the server for the local player's clan's storage. |
@@ -389,9 +393,10 @@ sent right after the change is made. Clan events carry `"clan"`:
 | `memberLeft` | `account`, `playerName`, `reason` | Someone left: `reason` is `left`, `kicked` or `disbanded`. |
 | `rankChanged` | `account`, `playerName`, `rankId`, `rankIndex`, `rank` | A member was promoted, demoted or made leader, or their rank was removed. |
 | `ranksChanged` | | The clan's ranks were renamed, reordered, added or removed. |
-| `levelChanged` | `level`, `previous` | The clan's level changed. |
+| `levelChanged` | `level`, `previous` | The clan's level changed (its Guild Hall rose, or an admin set it). |
+| `hallLitChanged` | `lit` | The clan's Guild Hall went from cold to lit or back. API 2. |
 | `treasuryChanged` | `treasury`, `change` | The treasury changed. `change` is negative for coins out. |
-| `storageChanged` | `tab` | A shared tab's contents changed, or the tab was just bought. |
+| `storageChanged` | `tab` | A shared tab's contents changed, or the hall's level just gave the tab. |
 
 Party events carry `"party"`, and raid events `"raid"`:
 

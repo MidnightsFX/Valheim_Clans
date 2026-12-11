@@ -25,7 +25,9 @@ namespace Clans.Net {
     // on the next frame so a UI callback never re-enters the server mid-update.
     internal static class ClanNet {
         // 2: ranks and raid leaders on the roster, the leader's account in the directory (for Clans.API).
-        internal const byte Proto = 2;
+        // 3: the clan hall, the Guild Hall (hearth, chests, coffer), activities without weeks, and numbered
+        // coffer views.
+        internal const byte Proto = 3;
         private const string C2S = Clans.PluginGUID + ".C2S";
         private const string S2C = Clans.PluginGUID + ".S2C";
 
@@ -60,8 +62,6 @@ namespace Clans.Net {
         internal static bool IsDedicated => ZNet.instance != null && ZNet.instance.IsDedicated();
         // Something on this machine plays: a client, a listen host or single player.
         internal static bool HasLocalPlayer => ZNet.instance != null && ZNet.instance.IsDedicated() == false;
-
-        // ---------------------------------------------------------------- sending
 
         // Client -> server. Returns false when there is no server to send to.
         internal static bool SendToServer(Op op, uint reqId, Action<ZPackage> writeBody) {
@@ -149,8 +149,6 @@ namespace Clans.Net {
             }
             return bytes;
         }
-
-        // ---------------------------------------------------------------- receiving
 
         [HarmonyPatch(typeof(ZNet), "OnNewConnection")]
         private static class RegisterRpcsPatch {

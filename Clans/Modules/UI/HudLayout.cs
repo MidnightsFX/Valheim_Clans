@@ -1,4 +1,5 @@
 using Clans.Client;
+using Clans.Settings;
 using Jotunn.Managers;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,8 @@ namespace Clans.UI {
     //
     // Positions are kept in each piece's Client setting. The tracker and the party frame store their pivot
     // as fractions of the screen ("x,y"), so they keep their place when the resolution or GUI scale changes;
-    // the chat panel keeps its own "x,y,width,height". Every placement is clamped so the piece stays on screen.
+    // the chat panel keeps its own "x,y,width,height". Every placement is clamped so the piece stays on screen,
+    // or, with Keep HUD On Screen off, so enough of it does to drag it back.
     internal static class HudLayout {
         // A piece of the HUD that can be moved.
         internal sealed class Movable {
@@ -132,16 +134,15 @@ namespace Clans.UI {
             }
         }
 
-        // ---------------------------------------------------------------- positions
-
-        // "x,y" as fractions of the parent; empty or unreadable is no saved spot.
+        // "x,y" as fractions of the parent; empty or unreadable is no saved spot. A fraction may be a little below 0 or
+        // above 1: with Keep HUD On Screen off, a piece's pivot can sit past the screen's edge (Clamp keeps it reachable).
         internal static bool TryParse(string value, out Vector2 fraction) {
             fraction = Vector2.zero;
             string[] parts = (value ?? "").Split(',');
             if (parts.Length != 2) { return false; }
             if (float.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) == false
                 || float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) == false) { return false; }
-            fraction = new Vector2(Mathf.Clamp01(x), Mathf.Clamp01(y));
+            fraction = new Vector2(Mathf.Clamp(x, -1f, 2f), Mathf.Clamp(y, -1f, 2f));
             return true;
         }
 
@@ -153,8 +154,8 @@ namespace Clans.UI {
             Rect area = ((RectTransform)rect.parent).rect;
             Vector3 p = rect.localPosition;
             return new Vector2(
-                area.width > 0f ? Mathf.Clamp01((p.x - area.xMin) / area.width) : 0.5f,
-                area.height > 0f ? Mathf.Clamp01((p.y - area.yMin) / area.height) : 0.5f);
+                area.width > 0f ? (p.x - area.xMin) / area.width : 0.5f,
+                area.height > 0f ? (p.y - area.yMin) / area.height : 0.5f);
         }
 
         internal static void ApplyFraction(RectTransform rect, Vector2 fraction) {
@@ -163,9 +164,13 @@ namespace Clans.UI {
             if (rect.localPosition != point) { rect.localPosition = point; }
         }
 
+        // With Keep HUD On Screen off, a piece may hang past the left, right and bottom edges, but this much of it
+        // and its top edge (the chat panel's header, its drag handle) stay on screen so it can be dragged back.
+        private const float ReachableStrip = 60f;
+
         // Moves the element (taking size, around its pivot) back inside its parent. One taller or wider than the
-        // screen keeps its top-left corner on it.
-        internal static void Clamp(RectTransform rect, Vector2 size) {
+        // screen keeps its top-left corner on it. keepWhole ignores Keep HUD On Screen.
+        internal static void Clamp(RectTransform rect, Vector2 size, bool keepWhole = false) {
             if (rect == null || !(rect.parent is RectTransform parent)) { return; }
             Rect area = parent.rect;
             size = Vector2.Scale(size, rect.localScale);
@@ -174,6 +179,12 @@ namespace Clans.UI {
             float maxX = area.xMax - (1f - pivot.x) * size.x;
             float minY = area.yMin + pivot.y * size.y;
             float maxY = area.yMax - (1f - pivot.y) * size.y;
+            if (keepWhole == false && ClansConfig.KeepHudOnScreen.Value == false) {
+                float spareX = Mathf.Max(0f, size.x - ReachableStrip);
+                minX -= spareX;
+                maxX += spareX;
+                minY -= Mathf.Max(0f, size.y - ReachableStrip);
+            }
             Vector3 p = rect.localPosition;
             Vector3 clamped = new Vector3(
                 maxX < minX ? minX : Mathf.Clamp(p.x, minX, maxX),
@@ -329,8 +340,6 @@ namespace Clans.UI {
                 if (outline.Lines[l] != null) { outline.Lines[l].color = lit ? orange : outline.IdleColors[l]; }
             }
         }
-
-        // ---------------------------------------------------------------- pointer
 
         // A click on empty space drops the selection.
         public void OnPointerDown(PointerEventData eventData) => selected = -1;

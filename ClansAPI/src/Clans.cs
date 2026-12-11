@@ -111,7 +111,8 @@ namespace ClansAPI {
         public const string PermissionManageWar = "ManageWar";
         /// <inheritdoc cref="PermissionManageApplications"/>
         public const string PermissionStartActivities = "StartActivities";
-        /// <inheritdoc cref="PermissionManageApplications"/>
+        /// <summary>Retired in Clans 1.2.0, when storage tabs came with the hall level: always false.</summary>
+        [Obsolete("Retired in Clans 1.2.0: storage tabs come with the hall level. HasPermission answers false.")]
         public const string PermissionUpgradeStorage = "UpgradeStorage";
         /// <inheritdoc cref="PermissionManageApplications"/>
         public const string PermissionStorageDeposit = "StorageDeposit";
@@ -125,8 +126,11 @@ namespace ClansAPI {
         public const string PermissionEditRanks = "EditRanks";
         /// <inheritdoc cref="PermissionManageApplications"/>
         public const string PermissionUpgradeClan = "UpgradeClan";
-        /// <inheritdoc cref="PermissionManageApplications"/>
+        /// <summary>Retired in Clans 1.2.0, when bought guild feasts went: always false.</summary>
+        [Obsolete("Retired in Clans 1.2.0: guild feasts are no longer bought. HasPermission answers false.")]
         public const string PermissionClanFeasts = "ClanFeasts";
+        /// <inheritdoc cref="PermissionManageApplications"/>
+        public const string PermissionClanHall = "ClanHall";
 
         private const string ApiTypeName = "Clans.API, Clans";
 
@@ -154,6 +158,7 @@ namespace ClansAPI {
         private static Func<string, long> findClanByName;
         private static Func<long, int> getClanLevel;
         private static Func<int> getMaxClanLevel;
+        private static Func<long, bool> isHallLit;
         private static Func<long, int> getMemberCount;
         private static Func<long, string> getLeaderId;
         private static Func<long, long, bool> areAtWar;
@@ -320,6 +325,13 @@ namespace ClansAPI {
         public static int GetMaxClanLevel() {
             Bind();
             return getMaxClanLevel != null ? getMaxClanLevel() : 0;
+        }
+
+        /// <summary>Whether the clan's Guild Hall is lit: its hearth stands with the building its level asks for. False
+        /// without Clans 1.2.0 (API 2).</summary>
+        public static bool IsHallLit(long clanId) {
+            Bind();
+            return isHallLit != null && isHallLit(clanId);
         }
 
         /// <summary>How many members the clan has.</summary>
@@ -719,6 +731,7 @@ namespace ClansAPI {
             findClanByName = Get<Func<string, long>>("FindClanByName");
             getClanLevel = Get<Func<long, int>>("GetClanLevel");
             getMaxClanLevel = Get<Func<int>>("GetMaxClanLevel");
+            isHallLit = Get<Func<long, bool>>("IsHallLit");
             getMemberCount = Get<Func<long, int>>("GetMemberCount");
             getLeaderId = Get<Func<long, string>>("GetLeaderId");
             areAtWar = Get<Func<long, long, bool>>("AreAtWar");

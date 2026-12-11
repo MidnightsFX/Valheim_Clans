@@ -142,8 +142,6 @@ namespace Clans.Server {
             return builder.ToString();
         }
 
-        // ---------------------------------------------------------------- results
-
         // Who won what goes into the clan's log, and loot nobody wanted or that was taken mid-roll.
         private static void OnRollEvent(string json) {
             try {
@@ -155,7 +153,7 @@ namespace Clans.Server {
                 if (parts.Length < 1 || long.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out long clanId) == false) { return; }
                 ClanRecord clan = ClanRules.Clan(clanId);
                 if (clan == null) { return; }
-                string item = ItemToken(Field(json, "prefab"));
+                string item = ClanRules.ItemToken(Field(json, "prefab"));
                 switch (Field(json, "outcome")) {
                     case "won":
                         ClanRules.Log(clan, "$clans_log_loot_won", Field(json, "winnerName") ?? "", item);
@@ -171,13 +169,6 @@ namespace Clans.Server {
             } catch (Exception e) {
                 Logger.LogDebug($"Clans could not read a loot roll event: {e.Message}");
             }
-        }
-
-        // The item's name token, so each reader sees it in their own language.
-        private static string ItemToken(string prefab) {
-            GameObject go = prefab != null && ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(prefab) : null;
-            ItemDrop drop = go != null ? go.GetComponent<ItemDrop>() : null;
-            return drop != null ? drop.m_itemData.m_shared.m_name : prefab ?? "";
         }
 
         // A string field of a flat JSON object; null when absent.

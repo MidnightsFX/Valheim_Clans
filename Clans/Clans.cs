@@ -19,7 +19,11 @@ namespace Clans
     [BepInDependency(Compat.ModPresence.StarLevelSystemGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(Compat.ModPresence.EpicLootGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(Compat.ModPresence.ValheimFortressGuid, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(Compat.ModPresence.EternalHallGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(ItemFavoriteFrameworkAPI.ItemFavorites.PluginGuid, BepInDependency.DependencyFlags.SoftDependency)]
+    // Load order, so Auga's API (Compat/AugaAPI.cs) is there to call. Auga also restyles the UI of every plugin that
+    // lists it, which Awake opts out of: Compat/AugaSkin.cs styles Clans itself.
+    [BepInDependency(Compat.ModPresence.AugaGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInIncompatibility(Compat.ModPresence.GroupsGuid)]
     [BepInIncompatibility(Compat.ModPresence.GuildsGuid)]
     [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
@@ -27,7 +31,7 @@ namespace Clans
     {
         public const string PluginGUID = "MidnightsFX.Clans";
         public const string PluginName = "Clans";
-        public const string PluginVersion = "1.0.1";
+        public const string PluginVersion = "1.2.0";
 
         internal static ManualLogSource Log;
         internal ValConfig cfg;
@@ -38,6 +42,9 @@ namespace Clans
         internal static Harmony HarmonyInstance;
 
         public void Awake() {
+            // First, before any bundle loads or UI is built: Auga restyles what a dependent loads until it opts out,
+            // and that would fight Compat/AugaSkin.cs (and the client's "Auga Look" setting). Does nothing without Auga.
+            Auga.API.AutoRestyle_Exclude(PluginGUID);
             Localization = LocalizationManager.Instance.GetLocalization();
             Log = this.Logger;
             cfg = new ValConfig(Config);
@@ -63,7 +70,8 @@ namespace Clans
             ClanClient.Init();
             // Change listeners for other mods (API/API.cs).
             ApiEvents.Init();
-            // Totems and race chests, on every machine: the server places them and clients run them.
+            // Totems, race chests, banners, the Guild Hall's pieces, banquets and the feast effect, on every
+            // machine: the server places totems, and every prefab must exist wherever one is spawned.
             Gameplay.Prefabs.Init();
 
             HarmonyInstance = new Harmony(PluginGUID);

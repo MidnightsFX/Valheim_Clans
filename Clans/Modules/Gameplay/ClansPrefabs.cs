@@ -7,7 +7,6 @@ namespace Clans.Gameplay {
 
         internal const int RaceTiers = 3;
         internal static string RaceChest(int tier) => "Clans_RaceChest_" + tier;
-        internal const string RaceChestPrefix = "Clans_RaceChest_";
 
         internal enum TotemKind { RaceStart = 0, RaceEnd = 1, WorldBoss = 2 }
 
@@ -48,41 +47,61 @@ namespace Clans.Gameplay {
             return null;
         }
 
-        // The guild feasts (GuildFeast), one per vanilla feast: a copy of it under a name of its own, with stronger
-        // food that lasts a set time, that a clan member sets out for anyone to eat. Biome is the id feasts.yaml
-        // uses. A feast the game does not have (an older game without the Deep North) is simply not offered.
-        internal sealed class GuildFeastVariant {
+        // The Guild Hall's pieces (GuildHall). The hearth is the hall; the others work only inside its clan's lit hall.
+        internal const string GuildHearth = "Clans_GuildHearth";
+        internal const string GuildChest = "Clans_GuildChest";
+        internal const string GuildCoffer = "Clans_GuildCoffer";
+
+        internal const string GuildKitchen = "Clans_GuildKitchen";
+
+        // The Guild Banquets (GuildKitchen), one per vanilla feast: a copy of it under a name of its own, cooked at the
+        // Guild Kitchen. Biome is the id banquets.yaml uses. A feast the game does not have is simply not offered.
+        internal sealed class BanquetVariant {
             internal readonly string Biome;
             internal readonly string Base;
             internal readonly string Prefab;
 
-            internal GuildFeastVariant(string biome, string vanilla) {
+            internal BanquetVariant(string biome, string vanilla) {
                 Biome = biome;
                 Base = vanilla;
-                Prefab = "Clans_GuildFeast_" + biome;
+                Prefab = "Clans_Banquet_" + biome;
             }
 
-            internal string Name => "$clans_feast_" + Biome.ToLowerInvariant();
+            internal string Name => "$clans_banquet_" + Biome.ToLowerInvariant();
         }
 
-        internal static readonly GuildFeastVariant[] GuildFeasts = {
-            new GuildFeastVariant("Meadows", "FeastMeadows"),
-            new GuildFeastVariant("BlackForest", "FeastBlackforest"),
-            new GuildFeastVariant("Swamp", "FeastSwamps"),
-            new GuildFeastVariant("Ocean", "FeastOceans"),
-            new GuildFeastVariant("Mountain", "FeastMountains"),
-            new GuildFeastVariant("Plains", "FeastPlains"),
-            new GuildFeastVariant("Mistlands", "FeastMistlands"),
-            new GuildFeastVariant("Ashlands", "FeastAshlands"),
-            new GuildFeastVariant("DeepNorth", "FeastDeepNorth"),
+        internal static readonly BanquetVariant[] Banquets = {
+            new BanquetVariant("Meadows", "FeastMeadows"),
+            new BanquetVariant("BlackForest", "FeastBlackforest"),
+            new BanquetVariant("Swamp", "FeastSwamps"),
+            new BanquetVariant("Ocean", "FeastOceans"),
+            new BanquetVariant("Mountain", "FeastMountains"),
+            new BanquetVariant("Plains", "FeastPlains"),
+            new BanquetVariant("Mistlands", "FeastMistlands"),
+            new BanquetVariant("Ashlands", "FeastAshlands"),
+            new BanquetVariant("DeepNorth", "FeastDeepNorth"),
         };
 
-        internal static GuildFeastVariant GuildFeastOf(string biome) {
-            foreach (GuildFeastVariant variant in GuildFeasts) {
+        internal static BanquetVariant BanquetOf(string biome) {
+            foreach (BanquetVariant variant in Banquets) {
                 if (string.Equals(variant.Biome, biome, System.StringComparison.OrdinalIgnoreCase)) { return variant; }
             }
             return null;
         }
+
+        internal static BanquetVariant BanquetByPrefab(string prefab) {
+            foreach (BanquetVariant variant in Banquets) {
+                if (variant.Prefab == prefab) { return variant; }
+            }
+            return null;
+        }
+
+        // Guild feasts bought before 1.2.0, cleared from the world when it loads.
+        internal static readonly string[] RetiredGuildFeasts = {
+            "Clans_GuildFeast_Meadows", "Clans_GuildFeast_BlackForest", "Clans_GuildFeast_Swamp", "Clans_GuildFeast_Ocean",
+            "Clans_GuildFeast_Mountain", "Clans_GuildFeast_Plains", "Clans_GuildFeast_Mistlands", "Clans_GuildFeast_Ashlands",
+            "Clans_GuildFeast_DeepNorth",
+        };
 
         // An invisible marker the server puts where a totem should go (TotemPlacer). It carries the same stamp as
         // the totem it will become, its kind being the totem's.
@@ -105,14 +124,16 @@ namespace Clans.Gameplay {
         // The open ground a totem needs: a box this wide (radius) and tall, nothing solid in it. The destination's
         // chest has a totem beside it (Prefabs.AddDestinationTotem), up to 2 m off its centre.
         internal static void Footprint(TotemKind kind, out float radius, out float height) {
-            radius = kind == TotemKind.RaceEnd ? 3f : 2.5f;
+            // The World Boss gate's stone portal stands on a platform 5.5 m across.
+            radius = kind == TotemKind.RaceEnd || kind == TotemKind.WorldBoss ? 3f : 2.5f;
             height = 4f;
         }
 
         // Totem ZDO keys.
         internal const string ActivityKey = "clans_activity";
         internal const string KindKey = "clans_kind";
-        // The clan a totem or a clan banner belongs to, or a tombstone's owner was in at death (TombstoneLock).
+        // The clan a totem, a clan banner or a Guild Hall piece belongs to, or a tombstone's owner was in at death
+        // (TombstoneLock).
         internal const string ClanKey = "clans_clan";
         internal const string SnappedKey = "clans_snapped";
         // On a placer: the biome the server chose its spot for, which the placer looks for open ground in first.

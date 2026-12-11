@@ -103,8 +103,6 @@ namespace Clans.UI {
         private PointerEventData pointerData;
         private EventSystem pointerEvents;
 
-        // ---------------------------------------------------------------- lifetime
-
         // Called every frame by the client: builds the panel once the game's chat and HUD exist.
         internal static void Ensure() {
             if (instance != null) { return; }
@@ -214,8 +212,6 @@ namespace Clans.UI {
             }
         }
 
-        // ---------------------------------------------------------------- tabs
-
         private void RefreshTabs() {
             int mask = 0;
             for (int i = 0; i < allTabs.Length; i++) {
@@ -275,8 +271,6 @@ namespace Clans.UI {
         private static bool Shows(TabKey key, ChatEntry entry) {
             return key == TabKey.All || TabOf(entry.Channel) == key && entry.Channel != ChatChannel.Say && entry.Channel != ChatChannel.System;
         }
-
-        // ---------------------------------------------------------------- rows
 
         private void Rebuild() {
             foreach (Row row in rows) { Release(row); }
@@ -387,8 +381,6 @@ namespace Clans.UI {
 
         private static Color ParseColor(string hex) => ColorUtility.TryParseHtmlString(hex, out Color color) ? color : Color.white;
 
-        // ---------------------------------------------------------------- per frame
-
         private void Update() {
             Chat chat = Chat.instance;
             if (chat == null) { return; }
@@ -420,17 +412,17 @@ namespace Clans.UI {
 
         // Shown while chatting, for a while after a message, whenever the cursor is free to use it and while
         // the HUD layout is being edited; otherwise faded to the configured opacity. Hidden with the rest of
-        // the HUD.
+        // the HUD, and while the Clans window is open unless someone is typing: the panel's own canvas draws over
+        // the window and would take its clicks.
         private void UpdateVisibility(Chat chat) {
             bool hudHidden = Hud.instance != null && Hud.IsUserHidden();
+            bool behindWindow = ClansWindow.IsOpen && chat.m_input.isFocused == false && HudLayout.Editing == false;
             bool pointerOver = ZCursor.IsVisible && RectTransformUtility.RectangleContainsScreenPoint(rect, ZInput.pointerPosition, null);
             bool active = chat.m_input.isFocused || chat.m_hideTimer < chat.m_hideDelay || InventoryGui.IsVisible() || pointerOver || HudLayout.Editing;
-            float target = hudHidden ? 0f : active ? 1f : Mathf.Clamp01(ClansConfig.ChatIdleOpacity.Value);
+            float target = hudHidden || behindWindow ? 0f : active ? 1f : Mathf.Clamp01(ClansConfig.ChatIdleOpacity.Value);
             group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime * 4f);
             group.blocksRaycasts = group.alpha > 0.05f && ZCursor.IsVisible;
         }
-
-        // ---------------------------------------------------------------- links
 
         private void UpdateLinks() {
             Vector3 pointer = ZInput.pointerPosition;
@@ -508,8 +500,6 @@ namespace Clans.UI {
             }
         }
 
-        // ---------------------------------------------------------------- moving and sizing
-
         private void AddDrag(string path, bool resize) {
             Transform target = UiBind.Find(transform, path);
             if (target == null) { return; }
@@ -541,8 +531,8 @@ namespace Clans.UI {
             ClansConfig.ChatPanelRect.Value = string.Join(",", new[] { p.x, p.y, s.x, s.y }.Select(v => Mathf.Round(v).ToString(CultureInfo.InvariantCulture)));
         }
 
-        // Also after a drag (SaveRect changes the setting) and on edits from a config manager. Kept on screen,
-        // as a smaller resolution or larger GUI scale can leave a saved spot past the edge.
+        // Also after a drag (SaveRect changes the setting) and on edits from a config manager. Clamped, as a smaller
+        // resolution or larger GUI scale can leave a saved spot past the edge.
         private void ApplySavedRect() {
             rect.anchorMin = rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;

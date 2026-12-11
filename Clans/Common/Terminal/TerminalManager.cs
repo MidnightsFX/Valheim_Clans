@@ -159,7 +159,6 @@ namespace Clans {
             TerminalOutput.PrintTo(target, level, line);
         }
 
-        // -----------------------------------------------------------------------------------------
         // Tab completion
         //
         // Vanilla only ever completes the first argument: Terminal.Update hands tabCycle/updateSearch
@@ -167,7 +166,6 @@ namespace Clans {
         // that depends on everything typed so far, and points `word` at the token actually being edited
         // -- tabCycle rewrites the input from the caret back by word.Length, so correcting `word` is what
         // keeps completion from mangling the line at the second argument and beyond.
-        // -----------------------------------------------------------------------------------------
 
         private static void ContextOptionsPrefix(Terminal __instance, ref string word, ref List<string> options, bool usePrefix) {
             // usePrefix means the command name itself is being completed; vanilla already handles that.

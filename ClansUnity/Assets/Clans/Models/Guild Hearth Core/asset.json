@@ -1,0 +1,334 @@
+{
+  "name": "Guild Hearth Core",
+  "id": "guild-hearth-core",
+  "publisher": "AssetForge",
+  "created": "2026-11-20T21:03:02Z",
+  "description": "A Norse guild hall hearth: a wide round fire pit ringed by a thick raised rim of fitted grey stones, knee high, with a heap of split logs in its centre; at the back of the ring rises a carved standing stone about twice as tall as the rim is wide, with a round hollow near its top cradling a large faceted amber crystal the size of a head; three squat iron offering bowls on short legs sit evenly spaced on the rim, and a band of carved runes runs round the rim's outer face.",
+  "class": "static_prop",
+  "style": "valheim",
+  "tags": [
+    "clans",
+    "forge",
+    "guild",
+    "hearth",
+    "norse",
+    "static prop",
+    "valheim"
+  ],
+  "height_m": 2.6,
+  "triangles": {
+    "LOD0": 9955,
+    "LOD1": 4961,
+    "LOD2": 4049,
+    "Collider": 96
+  },
+  "variants": [
+    {
+      "name": "dark",
+      "fbx": "GuildHearthCore.fbx",
+      "glb": "GuildHearthCore.glb",
+      "material": "M_GuildHearthCore",
+      "base_color": "Textures/GuildHearthCore_BaseColor.png"
+    }
+  ],
+  "files": {
+    "blend": "GuildHearthCore.blend",
+    "preview": "GuildHearthCore_preview.png",
+    "normal": "Textures/GuildHearthCore_Normal.png"
+  },
+  "material": {
+    "kind": "texture",
+    "name": "M_GuildHearthCore",
+    "normal": "Textures/GuildHearthCore_Normal.png",
+    "filter": "bilinear",
+    "smoothness": 0.15,
+    "metallic": 0.0,
+    "texture_size": 1024,
+    "note": "One material per variant: its own base colour texture and the shared normal map (tangent space, OpenGL +Y)."
+  },
+  "lods": {
+    "LOD0": "full",
+    "LOD1": "about 50%",
+    "LOD2": "about 25%",
+    "Collider": "convex hull, for a mesh collider; not for rendering"
+  },
+  "engines": [
+    "unity",
+    "godot",
+    "unreal"
+  ],
+  "rig": null,
+  "clips": [],
+  "licences": [
+    {
+      "id": "birefnet",
+      "name": "BiRefNet (ZhengPeng7), Comfy-Org repackage",
+      "licence": "MIT",
+      "url": "https://huggingface.co/Comfy-Org/BiRefNet",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "blender",
+      "name": "Blender",
+      "licence": "GPL-2.0-or-later",
+      "url": "https://www.blender.org/about/license/",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "dinov3",
+      "name": "DINOv3 image encoder (dino_v3_L_naf_fp32, used by TRELLIS.2 and Pixal3D)",
+      "licence": "DINOv3 License",
+      "url": "https://ai.meta.com/resources/models-and-libraries/dinov3-license/",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "flux-ae",
+      "name": "FLUX.1 [schnell] autoencoder (ae.safetensors, used by Z-Image Turbo)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/black-forest-labs/FLUX.1-schnell",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-edit-angles",
+      "name": "Qwen-Image-Edit-2511 Multiple-Angles LoRA (fal)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/fal/Qwen-Image-Edit-2511-Multiple-Angles-LoRA",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-edit-lightning",
+      "name": "Qwen-Image-Edit-2511 Lightning 4-step LoRA (lightx2v)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/lightx2v/Qwen-Image-Edit-2511-Lightning",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-image-edit-2511",
+      "name": "Qwen-Image-Edit 2511 (fp8mixed), Comfy-Org repackage",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-Edit_ComfyUI",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen-image-vae",
+      "name": "Qwen-Image VAE",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen2.5-vl-7b",
+      "name": "Qwen2.5-VL-7B text encoder (Qwen-Image-Edit)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-VL-7B-Instruct",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "qwen3-4b",
+      "name": "Qwen3-4B text encoder (Z-Image Turbo)",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Qwen/Qwen3-4B",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "trellis2",
+      "name": "TRELLIS.2-4B, Comfy-Org repackage (native ComfyUI nodes)",
+      "licence": "MIT",
+      "url": "https://huggingface.co/Comfy-Org/TRELLIS.2",
+      "checked": "2026-11-19"
+    },
+    {
+      "id": "z-image-turbo",
+      "name": "Z-Image Turbo",
+      "licence": "Apache-2.0",
+      "url": "https://huggingface.co/Tongyi-MAI/Z-Image-Turbo",
+      "checked": "2026-11-19"
+    }
+  ],
+  "usable_in": {
+    "noncommercial": "yes",
+    "commercial": "yes",
+    "mods": "yes",
+    "packs": "yes",
+    "summary": "Usable in: noncommercial, commercial, mods, packs. Made with AI models; raw AI output may not be protected by copyright."
+  },
+  "ai": {
+    "level": "generated",
+    "concept": "AI-generated image (Z-Image Turbo), edited with Qwen-Image-Edit where recorded",
+    "mesh": "AI-generated from the concept (TRELLIS.2), then reduced in Blender by script",
+    "texture": "baked in Blender from the AI-generated mesh's colours (TRELLIS.2), matched to the concept's colours and painted over (crevices, worn edges) by script",
+    "disclosure": "3D model generated with AI (TRELLIS.2 from a Z-Image Turbo concept), reduced and painted by AssetForge scripts in Blender, with human review at each stage."
+  },
+  "realistic_depiction": false,
+  "human_work": [
+    {
+      "at": "2026-11-20T19:31:25Z",
+      "stage": "01_concept",
+      "version": "v001",
+      "decision": "revise",
+      "pick": "A",
+      "notes": "Remove the central pillar and gem",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:32:31Z",
+      "stage": "01_concept",
+      "version": "v002",
+      "decision": "revise",
+      "pick": "A",
+      "notes": "Object should be stylized closer to valheim",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:34:44Z",
+      "stage": "01_concept",
+      "version": "v003",
+      "decision": "revise",
+      "pick": "A",
+      "notes": "Fire should be realistic, wood should be more realistic, stone should be more worn, textured and less clean.",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:56:46Z",
+      "stage": "01_concept",
+      "version": "v004",
+      "decision": "approve",
+      "pick": "A",
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T19:59:43Z",
+      "stage": "01_concept",
+      "version": "v005",
+      "decision": "pick",
+      "pick": "A",
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T20:21:52Z",
+      "stage": "02_model",
+      "version": "v001",
+      "decision": "revise",
+      "pick": null,
+      "notes": "The concept's fire came through as a solid dark flame shape above the logs. In game the fire is Valheim's own fire effect, so the model needs unlit logs and no flames; editing the concept to remove the fire.",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T20:22:09Z",
+      "stage": "01_concept",
+      "version": "v004",
+      "decision": "revise",
+      "pick": "A",
+      "notes": "Remove the fire and all flames, sparks and glow completely: the split logs lie unlit and dark in the fire pit, everything else stays exactly the same.",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T20:42:52Z",
+      "stage": "01_concept",
+      "version": "v006",
+      "decision": "approve",
+      "pick": "A",
+      "notes": "",
+      "by": "user"
+    },
+    {
+      "at": "2026-11-20T20:46:57Z",
+      "stage": "01_concept",
+      "version": "v007",
+      "decision": "pick",
+      "pick": "A",
+      "notes": "",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T20:47:12Z",
+      "stage": "02_model",
+      "version": "v002",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 03_gameready v001",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T20:47:29Z",
+      "stage": "03_gameready",
+      "version": "v001",
+      "decision": "revise",
+      "pick": null,
+      "notes": "Reduction stalled at 4049 triangles and broke the shape: holes in the rim, a spike in the middle, the bowls gone, and LOD1/LOD2 not reduced at all. Re-running with a larger budget.",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T20:47:33Z",
+      "stage": "02_model",
+      "version": "v002",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 03_gameready v002",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T20:52:49Z",
+      "stage": "03_gameready",
+      "version": "v002",
+      "decision": "approve",
+      "pick": null,
+      "notes": "taken to 04_paint v001",
+      "by": "agent:claude-clans"
+    },
+    {
+      "at": "2026-11-20T21:02:57Z",
+      "stage": "04_paint",
+      "version": "v001",
+      "decision": "pick",
+      "pick": "C",
+      "notes": "",
+      "by": "user"
+    }
+  ],
+  "brief": {
+    "name": "Guild Hearth Core",
+    "prompt": "A Norse guild hall hearth: a wide round fire pit ringed by a thick raised rim of fitted grey stones, knee high, with a heap of split logs in its centre; at the back of the ring rises a carved standing stone about twice as tall as the rim is wide, with a round hollow near its top cradling a large faceted amber crystal the size of a head; three squat iron offering bowls on short legs sit evenly spaced on the rim, and a band of carved runes runs round the rim's outer face.",
+    "class": "static_prop",
+    "style": "valheim",
+    "height_m": 2.6,
+    "budget_triangles": 3000,
+    "profile": "mod",
+    "project": "C:\\Users\\carls\\Documents\\projects\\Valheim_Stuff\\Clans",
+    "project_name": "Clans",
+    "engine": "valheim",
+    "engine_version": "6000.0.75f1",
+    "render_pipeline": "",
+    "signoff": {
+      "concept": "user",
+      "model": "agent",
+      "gameready": "agent",
+      "paint": "user",
+      "rig": "agent",
+      "animate": "user",
+      "package": "user"
+    },
+    "profile_source": "detected",
+    "requested_by": "agent:claude-clans",
+    "tags": [
+      "clans",
+      "valheim",
+      "norse",
+      "hearth",
+      "guild"
+    ],
+    "gdres_request": null
+  },
+  "forge": {
+    "workspace": "C:\\Users\\carls\\Documents\\projects\\AssetForge\\work\\guild-hearth-core",
+    "stages": {
+      "01_concept": "v007",
+      "02_model": "v002",
+      "03_gameready": "v002",
+      "04_paint": "v001"
+    },
+    "paint_version": "v001"
+  }
+}

@@ -1,4 +1,5 @@
 using Clans.Client;
+using Clans.Compat;
 using Clans.Net;
 using Clans.Settings;
 using Clans.UI.Pages;
@@ -120,9 +121,15 @@ namespace Clans.UI {
             // Like vanilla's Trophies and Skills panels: a click outside the panel closes it.
             UiBind.OnClick(transform, "Backdrop", Close);
             // The inventory hides the PvP toggle for the window to show: without its slot it still goes somewhere.
+            // Auga keeps the toggle in a PvP tab of its own, which taking it would leave empty.
             Transform pvpSlot = UiBind.Find(transform, "Panel/Header/PvpSlot");
-            if (pvpSlot == null) { Logger.LogWarning("The Clans window has no PvP slot; the PvP toggle is put in its header."); }
-            PvpToggleMover.MoveInto(pvpSlot ?? UiBind.Find(transform, "Panel/Header") ?? transform);
+            if (ModPresence.Is(ModPresence.Capability.Auga)) {
+                if (pvpSlot != null) { pvpSlot.gameObject.SetActive(false); }
+                UiBind.SetActive(transform, "Panel/Header/PvpLabel", false);
+            } else {
+                if (pvpSlot == null) { Logger.LogWarning("The Clans window has no PvP slot; the PvP toggle is put in its header."); }
+                PvpToggleMover.MoveInto(pvpSlot ?? UiBind.Find(transform, "Panel/Header") ?? transform);
+            }
             // Beside it: moving the Clans HUD (tracker, party frame, chat).
             Button layout = UiBind.OnClick(transform, "Panel/Header/LayoutButton", HudLayout.BeginEditing);
             if (layout != null) { ClansStyle.Tooltip(layout.gameObject, "$clans_layout_tooltip"); }
@@ -131,12 +138,12 @@ namespace Clans.UI {
             Register(new CreateClanPage());
             Register(new JoinClanPage());
             Register(new OverviewPage());
-            Register(new LevelPage());
             Register(new MembersPage());
             Register(new PartyPage());
             Register(new WarPage());
             Register(new StoragePage());
             Register(new ActivitiesPage());
+            Register(new HallPage());
 
             ClanClient.DirectoryChanged += OnDataChanged;
             ClanClient.RosterChanged += OnDataChanged;
@@ -172,17 +179,15 @@ namespace Clans.UI {
             pages[page.Id] = page;
         }
 
-        // ---------------------------------------------------------------- tabs and pages
-
         private void RebuildTabs() {
             tabs.Clear();
             if (ClanClient.InClan) {
                 AddTab("overview", "$clans_tab_overview");
-                AddTab("level", "$clans_tab_level");
                 AddTab("members", "$clans_tab_members");
                 if (ClansConfig.EnableWars.Value) { AddTab("war", "$clans_tab_war"); }
                 if (ClansConfig.EnableActivities.Value) { AddTab("activities", "$clans_tab_activities"); }
                 if (ClansConfig.EnableStorage.Value) { AddTab("storage", "$clans_tab_storage"); }
+                if (ClanHallClient.Available) { AddTab("hall", "$clans_tab_hall"); }
             } else {
                 AddTab("noclan", "$clans_tab_clan");
             }
@@ -201,7 +206,7 @@ namespace Clans.UI {
 
         private void ShowDefault(string requested) {
             RebuildTabs();
-            if (requested != null && pages.ContainsKey(requested)) { Show(requested); return; }
+            if (requested != null && pages.TryGetValue(requested, out ClanPage asked) && asked.AvailableNow()) { Show(requested); return; }
             if (current != null && current.Root.activeSelf && current.AvailableNow()) { Show(current.Id); return; }
             Show(ClanClient.InClan ? "overview" : "noclan");
         }
@@ -252,10 +257,13 @@ namespace Clans.UI {
             EmblemView.Apply(UiBind.Find(header, "Emblem"), clan.Emblem);
             UiBind.SetText(header, "ClanName", clan.Name);
             int max = ClansSettings.Levels.Get(clan.Level).MaxMembers;
-            UiBind.SetText(header, "ClanSub", UiBind.Loc("$clans_header_sub", clan.Level, clan.Members.Count, max));
-            UiBind.SetActive(header, "XpBar", true);
+            string hall = UiBind.Loc(clan.HasHearth == false ? "$clans_header_no_hearth" : clan.HallLit ? "$clans_header_hall_lit" : "$clans_header_hall_cold");
+            UiBind.SetText(header, "ClanSub", UiBind.Loc("$clans_header_sub", clan.Level, clan.Members.Count, max, hall));
+            // Experience only matters when the server asks for it to raise the hall.
+            UiBind.SetActive(header, "XpBar", ClansConfig.RequireClanXp.Value);
+            if (ClansConfig.RequireClanXp.Value == false) { return; }
 
-            // Toward the next level's experience; a clan with enough is told to upgrade (the Level tab).
+            // Toward the next level's experience.
             LevelsSettings levels = ClansSettings.Levels;
             long floor = levels.Get(clan.Level).XpRequired;
             bool maxed = clan.Level >= levels.MaxLevel;
@@ -266,8 +274,6 @@ namespace Clans.UI {
                 : $"{Math.Max(0, clan.Xp - floor)} / {ceiling - floor}";
             UiBind.SetText(header, "XpBar/Text", xpText);
         }
-
-        // ---------------------------------------------------------------- input
 
         private void OnEnable() {
             if (holdingInput == false) {
@@ -301,6 +307,10 @@ namespace Clans.UI {
             }
             if (EditingText()) { return; }
 
+            if (ConfirmDialog.IsOpen && (ZInput.GetKeyDown(KeyCode.Return) || ZInput.GetKeyDown(KeyCode.KeypadEnter))) {
+                ConfirmDialog.Submit();
+                return;
+            }
             if (ZInput.GetKeyDown(KeyCode.Escape) || ZInput.GetButtonDown("JoyButtonB")) {
                 if (ConfirmDialog.IsOpen) { ConfirmDialog.Close(); } else { Close(); }
                 return;
@@ -318,8 +328,6 @@ namespace Clans.UI {
             TMP_InputField field = selected != null ? selected.GetComponent<TMP_InputField>() : null;
             return field != null && field.isFocused;
         }
-
-        // ---------------------------------------------------------------- inventory hooks
 
         [HarmonyLib.HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Hide))]
         private static class HidePatch {

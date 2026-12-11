@@ -20,9 +20,21 @@ namespace Clans.Client {
             return false;
         }
 
+        private static bool IsCoins(ItemDrop.ItemData item) => item?.m_dropPrefab != null && item.m_dropPrefab.name == "Coins";
+
+        // Opened from the Storage page, items only come out; they go in at a Guild Chest.
+        private static bool NoDeposit() {
+            return Refuse(ClanStorageClient.OpenFrom == Server.StorageService.Access.Page ? "$clans_storage_put_at_chest" : "$clans_storage_no_deposit");
+        }
+
         private static bool Accepted(ItemDrop.ItemData item) {
+            if (ClanStorageClient.IsCoffer) {
+                if (IsCoins(item)) { return true; }
+                return Refuse("$clans_coffer_coins_only");
+            }
             if (ClansSettings.Storage.Accepts(item)) { return true; }
-            ClanNotices.ShowError(UI.UiBind.Loc("$clans_storage_not_accepted", Localization.instance.Localize(item.m_shared.m_name)));
+            string name = Localization.instance.Localize(item.m_shared.m_name);
+            ClanNotices.ShowError(UI.UiBind.Loc(Gameplay.RaceChests.IsRaceChest(item) ? "$clans_storage_refused_racechest" : "$clans_storage_not_accepted", name));
             return false;
         }
 
@@ -45,13 +57,13 @@ namespace Clans.Client {
                     // Dropping into the tab from the player's inventory puts in; landing on an item there swaps
                     // that item out.
                     if (storageGrid && __instance.m_dragInventory != storage) {
-                        if (ClanStorageClient.CanPut == false) { return Refuse("$clans_storage_no_deposit"); }
+                        if (ClanStorageClient.CanPut == false) { return NoDeposit(); }
                         if (Accepted(__instance.m_dragItem) == false) { return false; }
                         if (item != null && ClanStorageClient.CanTake == false) { return Refuse("$clans_storage_no_withdraw"); }
                     }
                     // Dropping an item from the tab on a different one in the player's inventory swaps that one in.
                     if (storageGrid == false && __instance.m_dragInventory == storage && Swaps(__instance.m_dragItem, __instance.m_dragAmount, item)) {
-                        if (ClanStorageClient.CanPut == false) { return Refuse("$clans_storage_no_deposit"); }
+                        if (ClanStorageClient.CanPut == false) { return NoDeposit(); }
                         if (Accepted(item) == false) { return false; }
                     }
                     return true;
@@ -61,7 +73,7 @@ namespace Clans.Client {
                 if (storageGrid && ClanStorageClient.CanTake == false) { return Refuse("$clans_storage_no_withdraw"); }
                 // Shift-clicking an item from the player's inventory moves it into the open container.
                 if (storageGrid == false && mod == InventoryGrid.Modifier.Move) {
-                    if (ClanStorageClient.CanPut == false) { return Refuse("$clans_storage_no_deposit"); }
+                    if (ClanStorageClient.CanPut == false) { return NoDeposit(); }
                     if (Accepted(item) == false) { return false; }
                 }
                 return true;
@@ -89,17 +101,16 @@ namespace Clans.Client {
         private static class StackAllPatch {
             private static bool Prefix(InventoryGui __instance) {
                 if (StorageOpen(__instance) == false) { return true; }
-                return ClanStorageClient.CanPut || Refuse("$clans_storage_no_deposit");
+                return ClanStorageClient.CanPut || NoDeposit();
             }
         }
-
-        // ---------------------------------------------------------------- the tab's inventory itself
 
         // Every other way an item can come in (stacking all, other mods) meets this: an item storage does not
         // accept is quietly turned away. It cannot stand in for the checks above, which have to come first: a
         // swap takes the dragged item out of its inventory before adding it here, so refusing it here loses it.
         private static bool Admit(Inventory inventory, ItemDrop.ItemData item, ref bool result) {
-            if (item == null || ClanStorageClient.IsOurs(inventory) == false || ClanStorageClient.Loading || ClansSettings.Storage.Accepts(item)) { return true; }
+            if (item == null || ClanStorageClient.IsOurs(inventory) == false || ClanStorageClient.Loading) { return true; }
+            if (ClanStorageClient.IsCoffer ? IsCoins(item) : ClansSettings.Storage.Accepts(item)) { return true; }
             result = false;
             return false;
         }

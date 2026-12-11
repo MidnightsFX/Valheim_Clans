@@ -24,11 +24,9 @@ namespace Clans {
     // online player's clan, rank and party, and its own clan, party and raid in full. Anything else answers as
     // unknown: 0, -1, "" or false (docs/API.md). Call everything on the main thread.
     public static class API {
-        public const int ApiVersion = 1;
+        public const int ApiVersion = 2;
 
         private static IApiReceiver Receiver => ApiReceiver.Current;
-
-        // ---------------------------------------------------------------- versioning and status
 
         public static int GetApiVersion() => ApiVersion;
 
@@ -50,8 +48,6 @@ namespace Clans {
         // This machine is the server, where every clan's members, ranks, treasury and storage are known.
         public static bool HasFullData() => Receiver.HasFullData();
 
-        // ---------------------------------------------------------------- players and accounts
-
         // The local player's account; "" before the server has welcomed them, and on a dedicated server.
         public static string GetLocalAccountId() => Receiver.GetLocalAccountId();
 
@@ -68,8 +64,6 @@ namespace Clans {
 
         public static bool IsOnline(string accountId) => Receiver.IsOnline(accountId);
 
-        // ---------------------------------------------------------------- clans
-
         public static List<long> GetClanIds() => Receiver.GetClanIds();
 
         public static bool ClanExists(long clanId) => Receiver.ClanExists(clanId);
@@ -85,6 +79,9 @@ namespace Clans {
         // The highest level the server's levels.yaml defines.
         public static int GetMaxClanLevel() => Receiver.GetMaxClanLevel();
 
+        // Whether the clan's Guild Hall is lit: its hearth stands with the building its level asks for. API 2.
+        public static bool IsHallLit(long clanId) => Receiver.IsHallLit(clanId);
+
         public static int GetMemberCount(long clanId) => Receiver.GetMemberCount(clanId);
 
         // The leader's account.
@@ -99,8 +96,6 @@ namespace Clans {
 
         // Every clan, in GetClanJson's shape.
         public static string GetClansJson() => Receiver.GetClansJson();
-
-        // ---------------------------------------------------------------- membership
 
         // 0 when in no clan, or unknown here.
         public static long GetClanIdOf(string accountId) => Receiver.GetClanIdOf(accountId);
@@ -120,8 +115,6 @@ namespace Clans {
         // [{"id","name","rankId","rankIndex","rank","leader","online","joinedUtc","lastSeenUtc"}]; times in Unix
         // seconds, 0 when unknown here.
         public static string GetMembersJson(long clanId) => Receiver.GetMembersJson(clanId);
-
-        // ---------------------------------------------------------------- ranks and rights
 
         // 0 is the leader, higher is lower. -1 when in no clan, or unknown here.
         public static int GetRankIndex(string accountId) => Receiver.GetRankIndex(accountId);
@@ -143,7 +136,6 @@ namespace Clans {
         // here: a client has only its own clan's.
         public static string GetRanksJson(long clanId) => Receiver.GetRanksJson(clanId);
 
-        // ---------------------------------------------------------------- parties and raids
         //
         // Parties last while the server runs. A raid joins parties as its squads, numbered from 1. A member who
         // disconnects keeps their place for a grace period, shown offline.
@@ -179,7 +171,6 @@ namespace Clans {
         // {"id","leaderId","squads":[GetPartyJson's shape, in squad order]}; "" when unknown.
         public static string GetRaidJson(long raidId) => Receiver.GetRaidJson(raidId);
 
-        // ---------------------------------------------------------------- treasury
         //
         // Changes are for the server only. A reason, when not empty, goes into the clan's log for its members to see
         // (a $token in it is translated for each reader).
@@ -193,7 +184,6 @@ namespace Clans {
         // All or none: false when it holds fewer.
         public static bool TakeTreasury(long clanId, long coins, string reason) => Receiver.TakeTreasury(clanId, coins, reason);
 
-        // ---------------------------------------------------------------- storage (shared tabs)
         //
         // Changes are for the server only, all or nothing, and leave tabs a member has open alone. On false, error is
         // notServer, noClan, badItems, unknownItem, storageOff, notAccepted, notEnough, noRoom or tabOpen.
@@ -224,8 +214,6 @@ namespace Clans {
         // needs its prefab (m_dropPrefab).
         public static bool AddStorageItem(long clanId, ItemDrop.ItemData item, string reason, out string error) => Receiver.AddStorageItem(clanId, item, reason, out error);
 
-        // ---------------------------------------------------------------- listeners
-
         // After anything these endpoints answer may have changed: on a client when the server's updates arrive, on
         // the server at most twice a second. Carries nothing: re-query. A listener that throws does not stop others.
         public static void AddChangedListener(Action listener) => Receiver.AddChangedListener(listener);
@@ -237,6 +225,7 @@ namespace Clans {
         //   memberJoined / rankChanged {account, playerName, rankId, rankIndex, rank}
         //   memberLeft {account, playerName, reason: left|kicked|disbanded}      ranksChanged {}
         //   levelChanged {level, previous}      treasuryChanged {treasury, change}      storageChanged {tab}
+        //   hallLitChanged {lit} (API 2)
         //   partyJoined / partyLeaderChanged {account, playerName}      partyDisbanded {}
         //   partyLeft {account, playerName, reason: left|kicked|timedOut|moved}
         //   raidJoined {party, squad}      raidLeft {party}      raidLeaderChanged {account, playerName}      raidDisbanded {}

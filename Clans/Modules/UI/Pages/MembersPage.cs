@@ -94,8 +94,6 @@ namespace Clans.UI.Pages {
             }
         }
 
-        // ---------------------------------------------------------------- rank editor
-
         private void OpenEditor() {
             ClanDetailInfo clan = ClanClient.MyClan;
             if (clan == null || editor == null) { return; }
@@ -154,8 +152,10 @@ namespace Clans.UI.Pages {
                 TMP_InputField name = UiBind.Get<TMP_InputField>(head, "Name");
                 if (name != null) {
                     name.onValueChanged.RemoveAllListeners();
+                    name.onSubmit.RemoveAllListeners();
                     name.SetTextWithoutNotify(rank.Name);
                     name.onValueChanged.AddListener(text => rank.Name = text);
+                    name.onSubmit.AddListener(_ => SaveRanks());
                 }
                 UiBind.SetText(head, "Note", leader ? UiBind.Loc("$clans_ranks_leader_note") : (entry ? UiBind.Loc("$clans_ranks_entry_note") : ""));
                 bool movable = leader == false && entry == false;

@@ -4,52 +4,34 @@ using System.ComponentModel;
 using System.Linq;
 
 namespace Clans.Settings {
-    // storage.yaml: the clan storage upgrades. Each shared tab holds 20 slots and is bought in order from
-    // the clan treasury; the personal tab upgrade gives every member a private tab of their own.
-    //
-    // It also says which items may be put into clan storage. A tab follows its clan everywhere, so without a
-    // limit it carries anything from one end of the world to the other, past every portal rule. Taking items
-    // out is never limited by this, so items stored before the list changed can always come back out.
+    // storage.yaml: which items may be put into clan storage. The shared tabs and the personal tab come with the
+    // Guild Hall's level (levels.yaml), and members use them at the Guild Chests in their lit hall, so stored items
+    // stay at the hall. Taking items out is never limited by this, so items stored before the list changed can
+    // always come back out.
     public class StorageSettings {
-        public List<StorageTabDef> SharedTabs { get; set; } = new List<StorageTabDef>();
-        public StorageTabDef PersonalTab { get; set; } = new StorageTabDef();
-        public bool RestrictItems { get; set; } = true;
-        public bool AllowUpgradeItems { get; set; } = true;
+        public bool RestrictItems { get; set; }
         [DefaultValue(true)]
-        public bool AllowFeastItems { get; set; } = true;
+        public bool AllowUpgradeItems { get; set; } = true;
         public List<string> AllowedItems { get; set; } = new List<string>(DefaultAllowedItems);
 
-        // Common building materials, all of which go through portals anyway, until the upgrades cost items
-        // (UpgradeItems). Also what a file written before AllowedItems existed gets.
+        // Read from files written before 1.2.0 only (tabs bought from the treasury), so they still parse.
+        public List<Dictionary<string, int>> SharedTabs { get; set; }
+        public Dictionary<string, int> PersonalTab { get; set; }
+
+        // Common building materials. Also what a file written before AllowedItems existed gets.
         private static readonly string[] DefaultAllowedItems = {
             "Wood", "FineWood", "RoundLog", "Stone", "Flint", "Resin", "LeatherScraps", "DeerHide",
         };
 
-        // Built on first use; a reload brings a new instance, and a change to levels.yaml or feasts.yaml clears it.
+        // Built on first use; a reload brings a new instance, and a change to levels.yaml clears it.
         private HashSet<int> allowedHashes;
 
-        internal static StorageSettings BuildDefaults() {
-            return new StorageSettings {
-                SharedTabs = new List<StorageTabDef> {
-                    new StorageTabDef { Cost = 500, MinClanLevel = 1 },
-                    new StorageTabDef { Cost = 1500, MinClanLevel = 2 },
-                    new StorageTabDef { Cost = 3000, MinClanLevel = 4 },
-                    new StorageTabDef { Cost = 6000, MinClanLevel = 6 },
-                    new StorageTabDef { Cost = 10000, MinClanLevel = 8 },
-                },
-                PersonalTab = new StorageTabDef { Cost = 2500, MinClanLevel = 3 },
-            };
-        }
+        internal static StorageSettings BuildDefaults() => new StorageSettings();
 
         internal static ValidationReport Validate(StorageSettings next, StorageSettings previous) {
             ValidationReport report = new ValidationReport();
-            if (next.SharedTabs == null) { next.SharedTabs = new List<StorageTabDef>(); }
-            if (next.PersonalTab == null) {
-                report.Warn("PersonalTab is missing; the personal tab cannot be bought.");
-            }
-            if (previous != null && previous.SharedTabs != null && next.SharedTabs.Count < previous.SharedTabs.Count) {
-                report.Warn("SharedTabs got shorter. Clans that already bought the removed tabs keep them and their contents.");
-            }
+            next.SharedTabs = null;
+            next.PersonalTab = null;
             if (next.AllowedItems == null) { next.AllowedItems = new List<string>(); }
             next.AllowedItems.RemoveAll(string.IsNullOrWhiteSpace);
             for (int i = 0; i < next.AllowedItems.Count; i++) { next.AllowedItems[i] = next.AllowedItems[i].Trim(); }
@@ -64,26 +46,18 @@ namespace Clans.Settings {
             return report;
         }
 
-        // Prefab names of the items the clan upgrades cost: the resources members hand in for a clan level
-        // (levels.yaml). Storage tabs themselves cost treasury coins only.
+        // Prefab names of the items the hall levels ask for (levels.yaml), so members can gather them in storage.
         internal IEnumerable<string> UpgradeItems() {
             return ClansSettings.Levels.ResourceItems();
         }
 
-        // Prefab names of the items guild feasts cost (feasts.yaml), so members can gather them in storage and the
-        // clan can pay for feasts from there. Coins are left out: a clan pays those from its treasury.
-        internal IEnumerable<string> FeastItems() {
-            return ClansSettings.Feasts.Feasts.Where(f => f.Cost != null).SelectMany(f => f.Cost.Keys).Where(name => name != "Coins").Distinct();
-        }
-
-        // The levels or feasts changed: the list of accepted items is rebuilt on next use.
+        // The levels changed: the list of accepted items is rebuilt on next use.
         internal void ForgetAccepted() => allowedHashes = null;
 
         // Prefab names of the items that may be put in while RestrictItems is on.
         internal IEnumerable<string> AcceptedItems() {
             IEnumerable<string> names = AllowedItems ?? Enumerable.Empty<string>();
             if (AllowUpgradeItems) { names = names.Concat(UpgradeItems()); }
-            if (AllowFeastItems) { names = names.Concat(FeastItems()); }
             return names.Distinct();
         }
 
@@ -103,11 +77,5 @@ namespace Clans.Settings {
             if (item == null) { return false; }
             return Accepts(item.m_dropPrefab != null ? item.m_dropPrefab.name.GetStableHashCode() : 0);
         }
-    }
-
-    public class StorageTabDef {
-        // Coins taken from the clan treasury.
-        public int Cost { get; set; }
-        public int MinClanLevel { get; set; }
     }
 }

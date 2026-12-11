@@ -18,6 +18,9 @@ namespace Clans.Net {
         internal string Description = "";
         // For other mods (Clans.API): who leads every clan, not only the player's own.
         internal string LeaderAccount = "";
+        // Which Guild Hearth is the clan's, and whether its hall is lit; where it stands only the clan's members are told.
+        internal ZDOID HearthId = ZDOID.None;
+        internal bool HallLit;
 
         internal static void Write(ZPackage pkg, ClanRecord clan, int level, MemberRecord leader) {
             pkg.Write(clan.Id);
@@ -29,6 +32,8 @@ namespace Clans.Net {
             pkg.Write(leader?.LastCharacterName ?? "");
             pkg.Write(clan.Description ?? "");
             pkg.Write(leader?.Account ?? "");
+            pkg.Write(clan.Hearth?.Zdo ?? ZDOID.None);
+            pkg.Write(Server.HearthService.IsLit(clan));
         }
 
         internal static ClanSummary Read(ZPackage pkg) {
@@ -42,6 +47,8 @@ namespace Clans.Net {
                 LeaderName = pkg.ReadString(),
                 Description = pkg.ReadString(),
                 LeaderAccount = pkg.ReadString(),
+                HearthId = pkg.ReadZDOID(),
+                HallLit = pkg.ReadBool(),
             };
         }
     }
@@ -212,10 +219,19 @@ namespace Clans.Net {
         internal List<LogInfo> Log = new List<LogInfo>();
         internal int SharedTabs;
         internal bool PersonalUnlocked;
-        // Activity type -> start of the week it was last started in.
-        internal Dictionary<ActivityType, long> Lockouts = new Dictionary<ActivityType, long>();
-        // Items handed in toward the next level: prefab name -> amount.
+        // Items put into the hearth toward the next level: prefab name -> amount.
         internal Dictionary<string, int> Contributions = new Dictionary<string, int>();
+        // The clan hall's island type, when the clan has one. Where it is comes from Eternal Hall (Client.ClanHallClient).
+        internal bool HasHall;
+        internal string HallType = "";
+        // The Guild Hearth and the server's latest count of the building around it, for this level and the next.
+        internal bool HasHearth;
+        internal UnityEngine.Vector3 HearthPosition;
+        internal bool HallLit;
+        internal int HallPieces;
+        internal List<string> MissingStations = new List<string>();
+        internal int NextPieces;
+        internal List<string> NextMissingStations = new List<string>();
 
         internal static void Write(ZPackage pkg, ClanRecord clan, int level, System.Func<string, bool> isOnline, int logEntries) {
             pkg.Write(clan.Id);
@@ -262,16 +278,34 @@ namespace Clans.Net {
 
             pkg.Write(clan.Storage.SharedTabs.Count);
             pkg.Write(clan.Storage.PersonalUnlocked);
-            pkg.Write(clan.Lockouts.Count);
-            foreach (KeyValuePair<string, long> lockout in clan.Lockouts) {
-                pkg.Write(lockout.Key ?? "");
-                pkg.Write(lockout.Value);
-            }
             pkg.Write(clan.LevelContributions.Count);
             foreach (KeyValuePair<string, int> item in clan.LevelContributions) {
                 pkg.Write(item.Key ?? "");
                 pkg.Write(item.Value);
             }
+            pkg.Write(clan.Hall != null);
+            if (clan.Hall != null) { pkg.Write(clan.Hall.Type ?? ""); }
+
+            pkg.Write(clan.Hearth != null);
+            if (clan.Hearth != null) {
+                Server.HearthService.HallState hall = Server.HearthService.StateOf(clan.Id);
+                pkg.Write(clan.Hearth.Position);
+                pkg.Write(hall.Lit);
+                pkg.Write(hall.Pieces);
+                WriteNames(pkg, hall.MissingStations);
+                pkg.Write(hall.NextPieces);
+                WriteNames(pkg, hall.NextMissingStations);
+            }
+        }
+
+        private static void WriteNames(ZPackage pkg, List<string> names) {
+            pkg.Write(names.Count);
+            foreach (string name in names) { pkg.Write(name ?? ""); }
+        }
+
+        private static void ReadNames(ZPackage pkg, List<string> into) {
+            int count = pkg.ReadInt();
+            for (int i = 0; i < count; i++) { into.Add(pkg.ReadString()); }
         }
 
         internal static ClanDetailInfo Read(ZPackage pkg) {
@@ -323,16 +357,22 @@ namespace Clans.Net {
 
             info.SharedTabs = pkg.ReadInt();
             info.PersonalUnlocked = pkg.ReadBool();
-            int lockouts = pkg.ReadInt();
-            for (int i = 0; i < lockouts; i++) {
-                string type = pkg.ReadString();
-                long start = pkg.ReadLong();
-                if (System.Enum.TryParse(type, out ActivityType parsed)) { info.Lockouts[parsed] = start; }
-            }
             int contributions = pkg.ReadInt();
             for (int i = 0; i < contributions; i++) {
                 string item = pkg.ReadString();
                 info.Contributions[item] = pkg.ReadInt();
+            }
+            info.HasHall = pkg.ReadBool();
+            if (info.HasHall) { info.HallType = pkg.ReadString(); }
+
+            info.HasHearth = pkg.ReadBool();
+            if (info.HasHearth) {
+                info.HearthPosition = pkg.ReadVector3();
+                info.HallLit = pkg.ReadBool();
+                info.HallPieces = pkg.ReadInt();
+                ReadNames(pkg, info.MissingStations);
+                info.NextPieces = pkg.ReadInt();
+                ReadNames(pkg, info.NextMissingStations);
             }
             return info;
         }

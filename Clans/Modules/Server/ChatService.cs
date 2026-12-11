@@ -53,8 +53,6 @@ namespace Clans.Server {
 
         internal static bool IsClansChannel(ChatChannel channel) => channel >= ChatChannel.Global && channel <= ChatChannel.Raid;
 
-        // ---------------------------------------------------------------- messages
-
         private static void OnSend(ServerRequest request) {
             ChatChannel channel = (ChatChannel)request.Body.ReadByte();
             string text = request.Body.ReadString();
@@ -219,8 +217,6 @@ namespace Clans.Server {
             message.Links.Add(link);
             Deliver(to, message);
         }
-
-        // ---------------------------------------------------------------- invites
 
         // A party leader posts an invite to their party (in Global or Clan chat, or by say or shout); a member
         // allowed to invite posts one to their clan (in Global chat, or by say or shout). Anyone who clicks it

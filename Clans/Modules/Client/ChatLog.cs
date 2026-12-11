@@ -79,8 +79,6 @@ namespace Clans.Client {
 
         internal static ChatLinkTarget Link(string id) => id != null && links.TryGetValue(id, out ChatLinkTarget target) ? target : null;
 
-        // ---------------------------------------------------------------- adding
-
         internal static void AddPlayer(ChatChannel channel, string sender, string senderKey, string text) {
             ChatEntry entry = new ChatEntry { Channel = channel, Sender = sender ?? "", SenderKey = senderKey ?? "" };
             entry.Body = ApplyMyLittleUiLinks(ApplyAttachments(senderKey, text ?? "", entry), entry);
@@ -202,8 +200,6 @@ namespace Clans.Client {
             Added?.Invoke(entry);
         }
 
-        // ---------------------------------------------------------------- formatting
-
         // "[[n]]" in the text becomes link n; anything else is left as typed.
         private static string InsertLinks(string text, List<ChatLink> messageLinks, ChatEntry entry) {
             for (int i = 0; i < messageLinks.Count; i++) {
@@ -279,8 +275,6 @@ namespace Clans.Client {
                 default: return "#FFFFFF";
             }
         }
-
-        // ---------------------------------------------------------------- vanilla's lines, while the panel is up
 
         [HarmonyPatch(typeof(Terminal), nameof(Terminal.AddString), typeof(PlatformUserID), typeof(string), typeof(Talker.Type), typeof(bool))]
         private static class PlayerLinePatch {

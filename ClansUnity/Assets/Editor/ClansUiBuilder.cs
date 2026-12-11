@@ -132,7 +132,7 @@ public static class ClansUiBuilder {
             ("Clans_Page_War", BuildWarPage),
             ("Clans_Page_Storage", BuildStoragePage),
             ("Clans_Page_Activities", BuildActivitiesPage),
-            ("Clans_Page_Level", BuildLevelPage),
+            ("Clans_Page_Hall", BuildHallPage),
         };
         int built = 0;
         foreach ((string name, Action<Transform> build) in pages) {
@@ -149,9 +149,7 @@ public static class ClansUiBuilder {
         Debug.Log($"[Clans] Built {built} page prefab(s).");
     }
 
-    // ------------------------------------------------------------------------------------------------
     //  Window
-    // ------------------------------------------------------------------------------------------------
 
     private static void BuildWindow() {
         GameObject root = NewUI("Clans_UI_Window", null);
@@ -226,7 +224,8 @@ public static class ClansUiBuilder {
         tabsLayout.childControlHeight = true;
         tabsLayout.childForceExpandWidth = false;
         tabsLayout.childForceExpandHeight = true;
-        Button tab = MakeTab(tabs.transform, "Tab", "Tab", 136f, 36f);
+        // 120 wide, so every tab fits when every feature is on.
+        Button tab = MakeTab(tabs.transform, "Tab", "Tab", 120f, 36f);
         tab.gameObject.SetActive(false);
         // Vanilla's line under the crafting tabs.
         MakeSeparator(panel.transform, "TabBorder", -164f);
@@ -362,9 +361,7 @@ public static class ClansUiBuilder {
         item.SetActive(false);
     }
 
-    // ------------------------------------------------------------------------------------------------
     //  Pages
-    // ------------------------------------------------------------------------------------------------
 
     private static void BuildNoClanPage(Transform page) {
         TextMeshProUGUI intro = AddText(page, "Intro", "$clans_noclan_intro", 18, Body, TextAlignmentOptions.Center);
@@ -520,9 +517,7 @@ public static class ClansUiBuilder {
         MakeToggle(recruitingRow.transform, "Recruiting", 24f);
         AddToggleLabel(recruitingRow.transform, "Label", "$clans_create_recruiting", 14);
         Prefer(AddText(left.transform, "Treasury", "Treasury: 0 coins", 17, TitleColor, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 26f);
-        GameObject treasury = NewRow(left.transform, "TreasuryButtons", 38f);
-        MakeButton(treasury.transform, "Donate", "$clans_overview_donate", 0f, 36f, 17).GetComponent<LayoutElement>().flexibleWidth = 1f;
-        MakeButton(treasury.transform, "Withdraw", "$clans_overview_withdraw", 0f, 36f, 17).GetComponent<LayoutElement>().flexibleWidth = 1f;
+        Prefer(AddText(left.transform, "TreasuryWhere", "$clans_overview_treasury_where", 13, Grey, TextAlignmentOptions.TopLeft).gameObject, 0f, 34f);
         GameObject spacer = NewUI("Spacer", left.transform);
         Prefer(spacer, 0f, 0f, flexibleHeight: 1f);
         GameObject membership = NewRow(left.transform, "MembershipButtons", 40f);
@@ -1187,11 +1182,11 @@ public static class ClansUiBuilder {
         Place(treasury.gameObject, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), Vector2.zero);
         TextMeshProUGUI access = AddText(page, "Access", "You can put items in and take them out.", 14, Body, TextAlignmentOptions.MidlineRight);
         Place(access.gameObject, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(0f, -30f), Vector2.zero);
-        TextMeshProUGUI note = AddText(page, "Note", "$clans_storage_note", 14, Grey, TextAlignmentOptions.MidlineLeft);
-        Place(note.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -58f), new Vector2(0f, -32f));
+        TextMeshProUGUI note = AddText(page, "Note", "$clans_storage_at_chest", 14, Grey, TextAlignmentOptions.TopLeft);
+        Place(note.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -80f), new Vector2(0f, -36f));
 
         GameObject list = NewUI("List", page);
-        Place(list, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -66f));
+        Place(list, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -88f));
         Transform content = MakeScrollList(list);
         GameObject item = NewRow(content, "Item", 56f);
         Image back = item.AddComponent<Image>();
@@ -1206,18 +1201,58 @@ public static class ClansUiBuilder {
         textLayout.childForceExpandHeight = false;
         Prefer(AddText(texts.transform, "Title", "Tab 1", 18, TitleColor, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 24f);
         Prefer(AddText(texts.transform, "Info", "20 slots", 13, Body, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 18f);
-        MakeButton(item.transform, "Open", "$clans_storage_open", 130f, 36f, 15);
-        MakeButton(item.transform, "Buy", "$clans_storage_buy", 130f, 36f, 15);
+        MakeButton(item.transform, "Open", "$clans_storage_take_out", 130f, 36f, 15);
         item.SetActive(false);
     }
 
-    // The weekly clan activities, one tile each: what it is, what it needs, how it is going, and the controls
-    // to pick a difficulty (and boss) and start or cancel it.
+    // The clan hall: which island the clan has, what may be carried there and back, the teleports, and (while the
+    // clan has none) the island types Hildir sells.
+    private static void BuildHallPage(Transform page) {
+        TextMeshProUGUI summary = AddText(page, "Summary", "Clan hall: Meadows island", 22, TitleColor, TextAlignmentOptions.MidlineLeft);
+        Place(summary.gameObject, new Vector2(0f, 1f), new Vector2(0.6f, 1f), new Vector2(0f, -34f), Vector2.zero);
+        TextMeshProUGUI note = AddText(page, "Note", "$clans_hall_note_visit_hildir", 14, Grey, TextAlignmentOptions.MidlineRight);
+        Place(note.gameObject, new Vector2(0.6f, 1f), new Vector2(1f, 1f), new Vector2(0f, -34f), Vector2.zero);
+        TextMeshProUGUI rules = AddText(page, "Rules", "Going there: anything a portal takes. Coming back: anything a portal takes.", 15, Body, TextAlignmentOptions.TopLeft);
+        Place(rules.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -84f), new Vector2(0f, -42f));
+
+        GameObject buttons = NewRow(page, "Buttons", 40f);
+        Place(buttons, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -132f), new Vector2(0f, -92f));
+        buttons.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(0, 0, 0, 0);
+        buttons.GetComponent<HorizontalLayoutGroup>().spacing = 10f;
+        MakeButton(buttons.transform, "Teleport", "$clans_hall_teleport", 220f, 38f, 18);
+        MakeButton(buttons.transform, "Return", "$clans_hall_return", 220f, 38f, 18);
+
+        TextMeshProUGUI typesHeader = AddText(page, "TypesHeader", "$clans_hall_types", 22, TitleColor, TextAlignmentOptions.MidlineLeft);
+        Place(typesHeader.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -176f), new Vector2(0f, -146f));
+        GameObject list = NewUI("List", page);
+        Place(list, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -180f));
+        Transform content = MakeScrollList(list);
+        GameObject item = NewRow(content, "Item", 56f);
+        Image back = item.AddComponent<Image>();
+        ShadeRow(back);
+        item.GetComponent<HorizontalLayoutGroup>().padding = new RectOffset(12, 10, 4, 4);
+        GameObject texts = NewUI("Texts", item.transform);
+        Prefer(texts, 0f, 48f, flexibleWidth: 1f);
+        VerticalLayoutGroup textLayout = texts.AddComponent<VerticalLayoutGroup>();
+        textLayout.childControlWidth = true;
+        textLayout.childControlHeight = true;
+        textLayout.childForceExpandWidth = true;
+        textLayout.childForceExpandHeight = false;
+        Prefer(AddText(texts.transform, "Title", "Meadows island", 18, TitleColor, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 24f);
+        Prefer(AddText(texts.transform, "Info", "5000 coins from the treasury", 13, Body, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 18f);
+        MakeButton(item.transform, "Buy", "$clans_hall_buy", 130f, 36f, 15);
+        item.SetActive(false);
+
+        TextMeshProUGUI empty = AddText(page, "Empty", "$clans_hall_no_types", 17, Grey, TextAlignmentOptions.Center);
+        Place(empty.gameObject, new Vector2(0f, 0.2f), new Vector2(1f, 0.4f), Vector2.zero, Vector2.zero);
+        empty.gameObject.SetActive(false);
+    }
+
+    // The clan activities, one tile each: what it is, what it needs, how it is going, and the controls to pick a
+    // difficulty (and boss) and start or cancel it.
     private static void BuildActivitiesPage(Transform page) {
-        TextMeshProUGUI summary = AddText(page, "Summary", "The week resets in 4d 6h.", 18, TitleColor, TextAlignmentOptions.MidlineLeft);
-        Place(summary.gameObject, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -30f), Vector2.zero);
-        TextMeshProUGUI note = AddText(page, "Note", "$clans_activities_note", 14, Grey, TextAlignmentOptions.MidlineRight);
-        Place(note.gameObject, new Vector2(0.5f, 1f), new Vector2(1f, 1f), new Vector2(0f, -30f), Vector2.zero);
+        TextMeshProUGUI note = AddText(page, "Note", "$clans_activities_note", 14, Grey, TextAlignmentOptions.MidlineLeft);
+        Place(note.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -30f), Vector2.zero);
 
         GameObject list = NewUI("List", page);
         Place(list, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -38f));
@@ -1246,10 +1281,10 @@ public static class ClansUiBuilder {
         textLayout.childForceExpandWidth = true;
         textLayout.childForceExpandHeight = false;
         Prefer(AddText(texts.transform, "Title", "Trophy Hunt", 22, TitleColor, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 28f);
-        Prefer(AddText(texts.transform, "Body", "Hunt the creatures the clan is given before the week ends.", 14, Body, TextAlignmentOptions.TopLeft).gameObject, 0f, 38f);
+        Prefer(AddText(texts.transform, "Body", "Hunt the creatures the clan is given, wherever they roam.", 14, Body, TextAlignmentOptions.TopLeft).gameObject, 0f, 38f);
         Prefer(AddText(texts.transform, "Requirement", "Requires Star Level System, Epic Loot and Valheim Fortress.", 14, TitleColor, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 20f);
-        Prefer(AddText(texts.transform, "Progress", "Boar 3/5 - Neck 1/5 - Eikthyr 0/1. 5d 2h left.", 15, Body, TextAlignmentOptions.TopLeft).gameObject, 0f, 40f);
-        Prefer(AddText(texts.transform, "Lockout", "Done this week. Available again in 4d 6h.", 13, Grey, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 18f);
+        Prefer(AddText(texts.transform, "Progress", "Boar 3/5 - Neck 1/5 - Eikthyr 0/1.", 15, Body, TextAlignmentOptions.TopLeft).gameObject, 0f, 40f);
+        Prefer(AddText(texts.transform, "Status", "Offer 100 Coins at the Guild Hearth to start.", 13, Grey, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 18f);
 
         GameObject controls = NewUI("Controls", tile.transform);
         Prefer(controls, 210f, 162f);
@@ -1269,145 +1304,6 @@ public static class ClansUiBuilder {
         TextMeshProUGUI empty = AddText(page, "Empty", "$clans_activities_none", 17, Grey, TextAlignmentOptions.Center);
         Place(empty.gameObject, new Vector2(0f, 0.4f), new Vector2(1f, 0.6f), Vector2.zero, Vector2.zero);
         empty.gameObject.SetActive(false);
-    }
-
-    // The clan's level, in three columns. Left: the current level and what the next one needs (experience bar, the
-    // resources members hand in, treasury coins) with the upgrade button. Middle: what every level gives and costs.
-    // Right: the guild feasts members can set out.
-    private static void BuildLevelPage(Transform page) {
-        GameObject left = NewUI("Left", page);
-        Place(left, new Vector2(0f, 0f), new Vector2(0.34f, 1f), Vector2.zero, new Vector2(-10f, 0f));
-        TextMeshProUGUI level = AddText(left.transform, "LevelHeader", "Level 3", 26, TitleColor, TextAlignmentOptions.MidlineLeft);
-        Place(level.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -32f), Vector2.zero);
-        TextMeshProUGUI summary = AddText(left.transform, "Summary", "Up to 15 members. Clanmates in a party share 30% of their skill gains within 60 m.", 14, Body, TextAlignmentOptions.TopLeft);
-        Place(summary.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -74f), new Vector2(0f, -34f));
-
-        GameObject xp = NewUI("XpBar", left.transform);
-        Place(xp, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -100f), new Vector2(0f, -78f));
-        Image xpBack = xp.AddComponent<Image>();
-        xpBack.color = BarBack;
-        xpBack.raycastTarget = false;
-        GameObject fill = NewUI("Fill", xp.transform);
-        Stretch(fill, 2f);
-        Image fillImage = fill.AddComponent<Image>();
-        fillImage.sprite = Sprite(Placeholders + "bar_monster_hp_20.png");
-        fillImage.color = Amber;
-        fillImage.type = Image.Type.Filled;
-        fillImage.fillMethod = Image.FillMethod.Horizontal;
-        fillImage.fillAmount = 0.5f;
-        fillImage.raycastTarget = false;
-        TextMeshProUGUI xpText = AddText(xp.transform, "Text", "2600 / 5000 experience", 14, Color.white, TextAlignmentOptions.Center);
-        Stretch(xpText.gameObject);
-
-        TextMeshProUGUI resourcesHeader = AddText(left.transform, "ResourcesHeader", "To reach level 4", 22, TitleColor, TextAlignmentOptions.MidlineLeft);
-        Place(resourcesHeader.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -136f), new Vector2(0f, -108f));
-        GameObject list = NewUI("Resources", left.transform);
-        Place(list, Vector2.zero, Vector2.one, new Vector2(0f, 128f), new Vector2(0f, -140f));
-        Transform content = MakeScrollList(list);
-        GameObject item = NewRow(content, "Item", 48f);
-        Image back = item.AddComponent<Image>();
-        ShadeRow(back);
-        HorizontalLayoutGroup row = item.GetComponent<HorizontalLayoutGroup>();
-        row.padding = new RectOffset(6, 6, 4, 4);
-        row.spacing = 8f;
-        GameObject icon = NewUI("Icon", item.transform);
-        Prefer(icon, 36f, 36f);
-        Image iconImage = icon.AddComponent<Image>();
-        iconImage.preserveAspect = true;
-        iconImage.raycastTarget = false;
-        iconImage.sprite = Sprite(Icons + "tile_hunt.png");
-        GameObject texts = NewUI("Texts", item.transform);
-        Prefer(texts, 0f, 40f, flexibleWidth: 1f);
-        VerticalLayoutGroup textLayout = texts.AddComponent<VerticalLayoutGroup>();
-        textLayout.childControlWidth = true;
-        textLayout.childControlHeight = true;
-        textLayout.childForceExpandWidth = true;
-        textLayout.childForceExpandHeight = false;
-        Prefer(AddName(texts.transform, "Name", "Iron", 15, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 20f);
-        Prefer(AddText(texts.transform, "Count", "Handed in 35 / 50. You carry 12.", 12, Body, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 18f);
-        MakeButton(item.transform, "Give", "$clans_level_give", 86f, 32f, 15);
-        item.SetActive(false);
-
-        TextMeshProUGUI requirements = AddText(left.transform, "Requirements", "Experience: 2600 / 5000\nTreasury: 1200 / 1000 coins", 14, Body, TextAlignmentOptions.TopLeft);
-        Place(requirements.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 84f), new Vector2(0f, 124f));
-        Button upgrade = MakeButton(left.transform, "Upgrade", "$clans_level_upgrade", 0f, 38f, 18);
-        RemoveLayoutElement(upgrade);
-        Place(upgrade.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 42f), new Vector2(0f, 80f));
-        TextMeshProUGUI note = AddText(left.transform, "UpgradeNote", "Needs 2400 more experience.", 13, Grey, TextAlignmentOptions.TopLeft);
-        Place(note.gameObject, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 0f), new Vector2(0f, 38f));
-
-        // Middle: every level.
-        GameObject middle = NewUI("Middle", page);
-        Place(middle, new Vector2(0.34f, 0f), new Vector2(0.62f, 1f), new Vector2(10f, 0f), new Vector2(-10f, 0f));
-        TextMeshProUGUI levelsHeader = AddText(middle.transform, "LevelsHeader", "$clans_level_levels", 22, TitleColor, TextAlignmentOptions.MidlineLeft);
-        Place(levelsHeader.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -28f), Vector2.zero);
-        GameObject levels = NewUI("Levels", middle.transform);
-        Place(levels, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -32f));
-        Transform levelsContent = MakeScrollList(levels);
-        GameObject levelItem = NewUI("Item", levelsContent);
-        Image levelBack = levelItem.AddComponent<Image>();
-        ShadeRow(levelBack);
-        VerticalLayoutGroup levelLayout = levelItem.AddComponent<VerticalLayoutGroup>();
-        levelLayout.padding = new RectOffset(8, 6, 4, 6);
-        levelLayout.childControlWidth = true;
-        levelLayout.childControlHeight = true;
-        levelLayout.childForceExpandWidth = true;
-        levelLayout.childForceExpandHeight = false;
-        Prefer(AddName(levelItem.transform, "Name", "Level 4 (next)", 16, TextAlignmentOptions.MidlineLeft).gameObject, 0f, 22f);
-        TextMeshProUGUI perks = AddText(levelItem.transform, "Perks", "Up to 18 members. Clanmates in a party share 32% of their skill gains within 65 m.\nUnlocks storage tab 3, Guild Feast of the Mountains.\nNeeds 5000 experience, 1000 treasury coins and 100 Elder bark, 50 Iron.", 12, Body, TextAlignmentOptions.TopLeft);
-        perks.overflowMode = TextOverflowModes.Overflow;
-        levelItem.SetActive(false);
-
-        // Right: guild feasts.
-        GameObject right = NewUI("Right", page);
-        Place(right, new Vector2(0.62f, 0f), new Vector2(1f, 1f), new Vector2(10f, 0f), Vector2.zero);
-        TextMeshProUGUI feastsHeader = AddText(right.transform, "FeastsHeader", "$clans_level_feasts", 22, TitleColor, TextAlignmentOptions.MidlineLeft);
-        Place(feastsHeader.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -28f), Vector2.zero);
-        TextMeshProUGUI feastNote = AddText(right.transform, "FeastNote", "Set out right in front of you, for anyone to eat. It stands for 30 minutes and its food lasts 30 minutes.", 13, Grey, TextAlignmentOptions.TopLeft);
-        Place(feastNote.gameObject, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -70f), new Vector2(0f, -30f));
-        GameObject feasts = NewUI("Feasts", right.transform);
-        Place(feasts, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -74f));
-        Transform feastsContent = MakeScrollList(feasts);
-        GameObject feast = NewRow(feastsContent, "Item", 96f);
-        Image feastBack = feast.AddComponent<Image>();
-        ShadeRow(feastBack);
-        HorizontalLayoutGroup feastRow = feast.GetComponent<HorizontalLayoutGroup>();
-        feastRow.padding = new RectOffset(6, 6, 4, 4);
-        feastRow.spacing = 8f;
-        GameObject feastIcon = NewUI("Icon", feast.transform);
-        Prefer(feastIcon, 40f, 40f);
-        Image feastIconImage = feastIcon.AddComponent<Image>();
-        feastIconImage.preserveAspect = true;
-        feastIconImage.raycastTarget = false;
-        feastIconImage.sprite = Sprite(Icons + "tile_hunt.png");
-        GameObject feastTexts = NewUI("Texts", feast.transform);
-        Prefer(feastTexts, 0f, 88f, flexibleWidth: 1f);
-        VerticalLayoutGroup feastTextLayout = feastTexts.AddComponent<VerticalLayoutGroup>();
-        feastTextLayout.childControlWidth = true;
-        feastTextLayout.childControlHeight = true;
-        feastTextLayout.childForceExpandWidth = true;
-        feastTextLayout.childForceExpandHeight = false;
-        // Long names (the Black Forest's) shrink to fit rather than lose their end.
-        TextMeshProUGUI feastName = AddName(feastTexts.transform, "Name", "Guild Feast of the Black Forest", 14, TextAlignmentOptions.MidlineLeft);
-        feastName.enableAutoSizing = true;
-        feastName.fontSizeMin = 10f;
-        feastName.fontSizeMax = 14f;
-        Prefer(feastName.gameObject, 0f, 20f);
-        Prefer(AddText(feastTexts.transform, "Info", "+75 health, +75 stamina, +38 eitr. 14 servings.", 12, Body, TextAlignmentOptions.TopLeft).gameObject, 0f, 32f);
-        Prefer(AddText(feastTexts.transform, "Cost", "Costs 2 Plains feast, 2000 Coins.", 12, Body, TextAlignmentOptions.TopLeft).gameObject, 0f, 32f);
-        // Paid by the member, or by the clan (shown only to ranks allowed to spend the clan's stock on feasts).
-        GameObject feastButtons = NewUI("Buttons", feast.transform);
-        Prefer(feastButtons, 84f, 70f);
-        VerticalLayoutGroup buttonLayout = feastButtons.AddComponent<VerticalLayoutGroup>();
-        buttonLayout.spacing = 4f;
-        buttonLayout.childAlignment = TextAnchor.MiddleCenter;
-        buttonLayout.childControlWidth = true;
-        buttonLayout.childControlHeight = true;
-        buttonLayout.childForceExpandWidth = true;
-        buttonLayout.childForceExpandHeight = false;
-        MakeButton(feastButtons.transform, "Buy", "$clans_feast_buy", 84f, 32f, 15);
-        MakeButton(feastButtons.transform, "ClanBuy", "$clans_feast_clan_buy", 84f, 32f, 15);
-        feast.SetActive(false);
     }
 
     // The Clans chat panel, in place of vanilla's chat window: channel tabs (and a drag handle) on top, lines
@@ -1525,9 +1421,7 @@ public static class ClansUiBuilder {
         SavePrefab(root, HudDir + "/Clans_INV_StorageTabs.prefab");
     }
 
-    // ------------------------------------------------------------------------------------------------
     //  Widget factories
-    // ------------------------------------------------------------------------------------------------
 
     // A clan emblem: a background image with a symbol image on top, both tinted by code.
     private static GameObject MakeEmblem(Transform parent, string name, float size) {
@@ -1907,9 +1801,7 @@ public static class ClansUiBuilder {
         return scrollbar;
     }
 
-    // ------------------------------------------------------------------------------------------------
     //  Helpers
-    // ------------------------------------------------------------------------------------------------
 
     private static void EnsureFolders() {
         foreach (string dir in new[] { "Assets/Clans", "Assets/Clans/Bundle", Root, PagesDir, HudDir }) {

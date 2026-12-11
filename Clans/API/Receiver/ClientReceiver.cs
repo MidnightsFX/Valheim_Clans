@@ -16,8 +16,6 @@ namespace Clans {
 
         public override bool HasFullData() => false;
 
-        // ---------------------------------------------------------------- accounts
-
         public override string GetAccountId(Player player) {
             if (player == null) { return ""; }
             if (player == Player.m_localPlayer) { return GetLocalAccountId(); }
@@ -52,11 +50,11 @@ namespace Clans {
 
         public override bool IsOnline(string accountId) => string.IsNullOrEmpty(accountId) == false && ClanClient.RosterOf(accountId) != null;
 
-        // ---------------------------------------------------------------- clans
-
         public override List<long> GetClanIds() => new List<long>(ClanClient.Clans.Keys);
 
         public override bool ClanExists(long clanId) => ClanClient.Clan(clanId) != null;
+
+        public override bool IsHallLit(long clanId) => ClanClient.Clan(clanId)?.HallLit == true;
 
         public override string GetClanName(long clanId) => ClanClient.Clan(clanId)?.Name ?? "";
 
@@ -103,8 +101,6 @@ namespace Clans {
             }
             return view;
         }
-
-        // ---------------------------------------------------------------- membership and ranks
 
         public override long GetClanIdOf(string accountId) {
             if (string.IsNullOrEmpty(accountId)) { return 0; }
@@ -183,8 +179,6 @@ namespace Clans {
             return ClanPermissions.Effective(index, index >= 0 ? ranks[index].Permissions : ClanPermission.None);
         }
 
-        // ---------------------------------------------------------------- parties and raids
-
         // The player's own party and raid first, which hold members who have just dropped out; then the roster.
         protected override bool TryParty(string accountId, out PartyInfo party) {
             party = default;
@@ -256,8 +250,6 @@ namespace Clans {
             return new PartyMemberView { Account = entry.Account, Name = entry.Name ?? "", Online = true, ClanId = entry.ClanId };
         }
 
-        // ---------------------------------------------------------------- treasury and storage: the player's own clan, read only
-
         public override long GetTreasury(long clanId) => OwnClan(clanId)?.Treasury ?? -1;
 
         public override int GetSharedTabCount(long clanId) => OwnClan(clanId)?.SharedTabs ?? -1;
@@ -283,8 +275,6 @@ namespace Clans {
             error = NotServer;
             return false;
         }
-
-        // ---------------------------------------------------------------- the player's own clan and party
 
         private static ClanDetailInfo OwnClan(long clanId) {
             ClanDetailInfo own = ClanClient.MyClan;

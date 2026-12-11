@@ -3,7 +3,7 @@ using System.ComponentModel;
 using System.Linq;
 
 namespace Clans.Settings {
-    // activities.yaml: the weekly clan activities. Lists with one entry per difficulty are in the order
+    // activities.yaml: the clan activities. Lists with one entry per difficulty are in the order
     // Easy, Medium, Hard.
     public class ActivitiesSettings {
         // How much harder each difficulty is than Easy. Scales wave sizes, kill counts and rewards.
@@ -55,6 +55,37 @@ namespace Clans.Settings {
 
         internal static int Clamp(int difficulty) => difficulty < 0 ? 0 : (difficulty > 2 ? 2 : difficulty);
 
+        internal static List<Dictionary<string, int>> Coins(params int[] perDifficulty) {
+            return perDifficulty.Select(coins => new Dictionary<string, int> { { "Coins", coins } }).ToList();
+        }
+
+        // A file written before 1.2.0 has no offerings and quietly takes the defaults; an empty list makes starting free.
+        internal static List<Dictionary<string, int>> Offerings(ValidationReport report, string name, List<Dictionary<string, int>> value, List<Dictionary<string, int>> fallback) {
+            List<Dictionary<string, int>> list = value == null ? fallback
+                : value.Count == 0 ? new List<Dictionary<string, int>> { new Dictionary<string, int>(), new Dictionary<string, int>(), new Dictionary<string, int>() }
+                : PerDifficulty(report, name, value, fallback);
+            bool checkItems = ZNetScene.instance != null && ObjectDB.instance != null;
+            for (int i = 0; i < list.Count; i++) { list[i] = LevelsSettings.CleanItems(report, $"{name} ({i + 1})", list[i], checkItems); }
+            return list;
+        }
+
+        // What starting an activity costs: its difficulty's offering, plus the boss's own for a World Boss.
+        internal Dictionary<string, int> OfferingFor(Server.Model.ActivityType type, int difficulty, string bossId) {
+            difficulty = Clamp(difficulty);
+            List<Dictionary<string, int>> list = type == Server.Model.ActivityType.TrophyHunt ? TrophyHunt.StartOffering
+                : type == Server.Model.ActivityType.Race ? Race.StartOffering
+                : WorldBoss.StartOffering;
+            Dictionary<string, int> offering = new Dictionary<string, int>(list != null && difficulty < list.Count && list[difficulty] != null ? list[difficulty] : new Dictionary<string, int>());
+            WorldBossDef boss = type == Server.Model.ActivityType.WorldBoss ? WorldBoss.Find(bossId) : null;
+            if (boss?.Offering != null) {
+                foreach (KeyValuePair<string, int> item in boss.Offering) {
+                    offering.TryGetValue(item.Key, out int had);
+                    offering[item.Key] = had + item.Value;
+                }
+            }
+            return offering;
+        }
+
         // Lists with one entry per difficulty that came back short get padded with the default's entries.
         internal static List<T> PerDifficulty<T>(ValidationReport report, string name, List<T> value, List<T> fallback) {
             if (value != null && value.Count >= 3) { return value; }
@@ -96,6 +127,8 @@ namespace Clans.Settings {
         public float HighestBiomeShare { get; set; }
         public List<HuntBiomePool> Biomes { get; set; } = new List<HuntBiomePool>();
         public List<ActivityReward> Rewards { get; set; } = new List<ActivityReward>();
+        // What starting it costs, per difficulty: prefab name -> amount, coins included.
+        public List<Dictionary<string, int>> StartOffering { get; set; }
 
         internal static TrophyHuntSettings BuildDefaults() {
             return new TrophyHuntSettings {
@@ -122,6 +155,7 @@ namespace Clans.Settings {
                     new HuntBiomePool { Biome = Heightmap.Biome.AshLands, RequiredKey = "defeated_queen",
                         Creatures = new List<string> { "Charred_Melee", "Charred_Archer", "Charred_Mage", "Morgen", "Asksvin", "Volture", "FallenValkyrie", "BlobLava" }, Bosses = new List<string> { "Fader" } },
                 },
+                StartOffering = ActivitiesSettings.Coins(100, 250, 500),
                 Rewards = new List<ActivityReward> {
                     new ActivityReward { ClanXp = 300, TreasuryCoins = 150, ParticipantCoins = 25 },
                     new ActivityReward { ClanXp = 600, TreasuryCoins = 300, ParticipantCoins = 50 },
@@ -134,6 +168,7 @@ namespace Clans.Settings {
             TargetCounts = ActivitiesSettings.PerDifficulty(report, "TrophyHunt.TargetCounts", TargetCounts, defaults.TargetCounts);
             KillsPerTarget = ActivitiesSettings.PerDifficulty(report, "TrophyHunt.KillsPerTarget", KillsPerTarget, defaults.KillsPerTarget);
             Rewards = ActivitiesSettings.PerDifficulty(report, "TrophyHunt.Rewards", Rewards, defaults.Rewards);
+            StartOffering = ActivitiesSettings.Offerings(report, "TrophyHunt.StartOffering", StartOffering, defaults.StartOffering);
             if (Biomes == null || Biomes.Count == 0) {
                 report.Warn("TrophyHunt.Biomes is empty; using the defaults.");
                 Biomes = defaults.Biomes;
@@ -165,6 +200,8 @@ namespace Clans.Settings {
         [DefaultValue(90)]
         public int TimeLimitMinutes { get; set; } = 90;
         public List<ActivityReward> Rewards { get; set; } = new List<ActivityReward>();
+        // What starting it costs, per difficulty: prefab name -> amount, coins included.
+        public List<Dictionary<string, int>> StartOffering { get; set; }
 
         internal static RaceSettings BuildDefaults() {
             return new RaceSettings {
@@ -179,6 +216,7 @@ namespace Clans.Settings {
                 MinDistance = 1500f,
                 AllowedBiomes = new List<Heightmap.Biome> { Heightmap.Biome.Meadows, Heightmap.Biome.BlackForest, Heightmap.Biome.Plains },
                 TimeLimitMinutes = 90,
+                StartOffering = ActivitiesSettings.Coins(150, 300, 600),
                 Rewards = new List<ActivityReward> {
                     new ActivityReward { ClanXp = 400, TreasuryCoins = 200, ParticipantCoins = 30 },
                     new ActivityReward { ClanXp = 800, TreasuryCoins = 400, ParticipantCoins = 60 },
@@ -191,6 +229,7 @@ namespace Clans.Settings {
             Tiers = ActivitiesSettings.PerDifficulty(report, "Race.Tiers", Tiers, defaults.Tiers);
             ChestsPerMember = ActivitiesSettings.PerDifficulty(report, "Race.ChestsPerMember", ChestsPerMember, defaults.ChestsPerMember);
             Rewards = ActivitiesSettings.PerDifficulty(report, "Race.Rewards", Rewards, defaults.Rewards);
+            StartOffering = ActivitiesSettings.Offerings(report, "Race.StartOffering", StartOffering, defaults.StartOffering);
             if (AllowedBiomes == null || AllowedBiomes.Count == 0) {
                 report.Warn("Race.AllowedBiomes is empty; using the defaults.");
                 AllowedBiomes = defaults.AllowedBiomes;
@@ -214,7 +253,8 @@ namespace Clans.Settings {
         [DefaultValue(true)]
         public bool Enabled { get; set; } = true;
         public List<WorldBossDef> Bosses { get; set; } = new List<WorldBossDef>();
-        // Total waves, the boss being the last one.
+        // Waves, the boss's included. With Valheim Fortress 5 the boss comes first and the others repeat while it
+        // stands; before that, the boss is the last.
         [DefaultValue(12)]
         public int Waves { get; set; } = 12;
         // Portals creatures come out of, per difficulty.
@@ -232,20 +272,28 @@ namespace Clans.Settings {
         public List<int> BossStars { get; set; } = new List<int>();
         [DefaultValue(60)]
         public int TimeLimitMinutes { get; set; } = 60;
+        // With Valheim Fortress 5: the boss comes first, and a new wave every this many seconds until it dies, held back
+        // while MaxAliveCreatures or more are up.
+        [DefaultValue(180)]
+        public int WaveIntervalSeconds { get; set; } = 180;
+        [DefaultValue(40)]
+        public int MaxAliveCreatures { get; set; } = 40;
         public List<ActivityReward> Rewards { get; set; } = new List<ActivityReward>();
+        // What starting it costs, per difficulty: prefab name -> amount, coins included.
+        public List<Dictionary<string, int>> StartOffering { get; set; }
 
         internal static WorldBossSettings BuildDefaults() {
             List<int> rarity = new List<int> { 50, 30, 15, 5, 0 };
             return new WorldBossSettings {
                 Enabled = true,
                 Bosses = new List<WorldBossDef> {
-                    new WorldBossDef { Id = "eikthyr", Prefab = "Eikthyr", FortressCreature = "Eikthyr", Biome = Heightmap.Biome.Meadows, RequiredKey = "defeated_eikthyr" },
-                    new WorldBossDef { Id = "elder", Prefab = "gd_king", FortressCreature = "TheElder", Biome = Heightmap.Biome.BlackForest, RequiredKey = "defeated_gdking" },
-                    new WorldBossDef { Id = "bonemass", Prefab = "Bonemass", FortressCreature = "Bonemass", Biome = Heightmap.Biome.Swamp, RequiredKey = "defeated_bonemass" },
-                    new WorldBossDef { Id = "moder", Prefab = "Dragon", FortressCreature = "Moder", Biome = Heightmap.Biome.Mountain, RequiredKey = "defeated_dragon" },
-                    new WorldBossDef { Id = "yagluth", Prefab = "GoblinKing", FortressCreature = "Yagluth", Biome = Heightmap.Biome.Plains, RequiredKey = "defeated_goblinking" },
-                    new WorldBossDef { Id = "queen", Prefab = "SeekerQueen", FortressCreature = "TheQueen", Biome = Heightmap.Biome.Mistlands, RequiredKey = "defeated_queen", Enabled = false },
-                    new WorldBossDef { Id = "fader", Prefab = "Fader", FortressCreature = "Fader", Biome = Heightmap.Biome.AshLands, RequiredKey = "defeated_fader", Enabled = false },
+                    new WorldBossDef { Id = "eikthyr", Offering = new Dictionary<string, int> { { "TrophyEikthyr", 1 } }, Prefab = "Eikthyr", FortressCreature = "Eikthyr", Biome = Heightmap.Biome.Meadows, RequiredKey = "defeated_eikthyr" },
+                    new WorldBossDef { Id = "elder", Offering = new Dictionary<string, int> { { "TrophyTheElder", 1 } }, Prefab = "gd_king", FortressCreature = "TheElder", Biome = Heightmap.Biome.BlackForest, RequiredKey = "defeated_gdking" },
+                    new WorldBossDef { Id = "bonemass", Offering = new Dictionary<string, int> { { "TrophyBonemass", 1 } }, Prefab = "Bonemass", FortressCreature = "Bonemass", Biome = Heightmap.Biome.Swamp, RequiredKey = "defeated_bonemass" },
+                    new WorldBossDef { Id = "moder", Offering = new Dictionary<string, int> { { "TrophyDragonQueen", 1 } }, Prefab = "Dragon", FortressCreature = "Moder", Biome = Heightmap.Biome.Mountain, RequiredKey = "defeated_dragon" },
+                    new WorldBossDef { Id = "yagluth", Offering = new Dictionary<string, int> { { "TrophyGoblinKing", 1 } }, Prefab = "GoblinKing", FortressCreature = "Yagluth", Biome = Heightmap.Biome.Plains, RequiredKey = "defeated_goblinking" },
+                    new WorldBossDef { Id = "queen", Offering = new Dictionary<string, int> { { "TrophySeekerQueen", 1 } }, Prefab = "SeekerQueen", FortressCreature = "TheQueen", Biome = Heightmap.Biome.Mistlands, RequiredKey = "defeated_queen", Enabled = false },
+                    new WorldBossDef { Id = "fader", Offering = new Dictionary<string, int> { { "TrophyFader", 1 } }, Prefab = "Fader", FortressCreature = "Fader", Biome = Heightmap.Biome.AshLands, RequiredKey = "defeated_fader", Enabled = false },
                 },
                 Waves = 12,
                 SpawnPoints = new List<int> { 10, 15, 20 },
@@ -255,6 +303,7 @@ namespace Clans.Settings {
                 PerParticipantScale = 0.15f,
                 BossStars = new List<int> { 2, 3, 4 },
                 TimeLimitMinutes = 60,
+                StartOffering = ActivitiesSettings.Coins(250, 500, 1000),
                 Rewards = new List<ActivityReward> {
                     new ActivityReward { ClanXp = 1000, TreasuryCoins = 500, ParticipantCoins = 100, MagicItems = 1, MagicRarityWeights = rarity,
                         ParticipantItems = new Dictionary<string, int> { { "ForestToken", 5 } } },
@@ -272,12 +321,14 @@ namespace Clans.Settings {
             BossModifiers = ActivitiesSettings.PerDifficulty(report, "WorldBoss.BossModifiers", BossModifiers, defaults.BossModifiers);
             BossStars = ActivitiesSettings.PerDifficulty(report, "WorldBoss.BossStars", BossStars, defaults.BossStars);
             Rewards = ActivitiesSettings.PerDifficulty(report, "WorldBoss.Rewards", Rewards, defaults.Rewards);
+            StartOffering = ActivitiesSettings.Offerings(report, "WorldBoss.StartOffering", StartOffering, defaults.StartOffering);
             if (Bosses == null || Bosses.Count == 0) {
                 report.Warn("WorldBoss.Bosses is empty; using the defaults.");
                 Bosses = defaults.Bosses;
             }
+            foreach (WorldBossDef boss in Bosses) { boss.Offering ??= defaults.Find(boss.Id)?.Offering; }
             if (Waves < 2) {
-                report.Warn($"WorldBoss.Waves is {Waves}; at least 2 are needed (the last is the boss). Using 12.");
+                report.Warn($"WorldBoss.Waves is {Waves}; at least 2 are needed (the boss's and one more). Using 12.");
                 Waves = 12;
             }
         }
@@ -286,6 +337,9 @@ namespace Clans.Settings {
     }
 
     public class WorldBossDef {
+        // What starting a fight with this boss costs on top of WorldBoss.StartOffering, e.g. its trophy. Left out (a file
+        // from before 1.2.0), a default boss asks for its default; an empty list asks for nothing more.
+        public Dictionary<string, int> Offering { get; set; }
         public string Id { get; set; } = "";
         // The boss creature's prefab.
         public string Prefab { get; set; } = "";

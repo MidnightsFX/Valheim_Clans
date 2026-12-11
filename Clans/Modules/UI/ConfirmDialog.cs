@@ -21,7 +21,13 @@ namespace Clans.UI {
         internal static void Close() {
             if (open != null) { UnityEngine.Object.Destroy(open); }
             open = null;
+            submit = null;
         }
+
+        // What OK does in the open dialog; Enter does the same.
+        private static Action submit;
+
+        internal static void Submit() => submit?.Invoke();
 
         private static void Show(Transform parent, string title, string body, string input, int characterLimit, bool numbersOnly, Action<string> onOk) {
             Close();
@@ -44,11 +50,15 @@ namespace Clans.UI {
                     field.ActivateInputField();
                 }
             }
-            UiBind.OnClick(root, "Overlay/Panel/Buttons/Ok", () => {
+            GameObject shown = open;
+            submit = () => {
+                if (open != shown) { return; }
                 string typed = field != null ? field.text : "";
                 Close();
                 onOk?.Invoke(typed);
-            });
+            };
+            UiBind.OnClick(root, "Overlay/Panel/Buttons/Ok", Submit);
+            if (field != null && input != null) { field.onSubmit.AddListener(_ => Submit()); }
             UiBind.OnClick(root, "Overlay/Panel/Buttons/Cancel", Close);
         }
     }
