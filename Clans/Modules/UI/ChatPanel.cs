@@ -415,7 +415,8 @@ namespace Clans.UI {
         }
 
         private void LateUpdate() {
-            if (stickToBottom == false || scroll == null) { return; }
+            // A line that came after this frame's Update has no row to scroll to until the next one.
+            if (stickToBottom == false || rowsDirty || scroll == null) { return; }
             stickToBottom = false;
             Canvas.ForceUpdateCanvases();
             scroll.verticalNormalizedPosition = 0f;
