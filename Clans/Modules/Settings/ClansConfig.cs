@@ -13,6 +13,14 @@ namespace Clans.Settings {
         AllItems,
     }
 
+    // When the mouse brings up and uses the chat panel (ClansConfig.ChatHover). The names are what players type in
+    // the .cfg; never rename them.
+    public enum ChatHoverRule {
+        InventoryOpen,
+        Always,
+        Never,
+    }
+
     // The BepInEx .cfg entries: single values an admin is likely to tune. Structured data (ranks, levels,
     // emblems, storage, activities, banquets) lives in the yaml files in ClansYamlConfigs.cs.
     //
@@ -86,6 +94,7 @@ namespace Clans.Settings {
         internal static ConfigEntry<int> ChatRateLimit;
         internal static ConfigEntry<bool> ChatPanel;
         internal static ConfigEntry<float> ChatIdleOpacity;
+        internal static ConfigEntry<ChatHoverRule> ChatHover;
         internal static ConfigEntry<bool> ChatTimestamps;
         internal static ConfigEntry<string> ChatPanelRect;
         internal static ConfigEntry<string> TrackerPosition;
@@ -179,6 +188,7 @@ namespace Clans.Settings {
             InviteToastSeconds = ValConfig.cfg.Bind("Client", "Invite Toast Seconds", 8f, "Seconds a party invite notice stays on screen.");
             ChatPanel = ValConfig.cfg.Bind("Client", "Chat Panel", true, "Replaces the chat window with the Clans chat panel (tabs for Global, Clan, Party and Raid, clickable links). Off, or with Chatter installed, Clans chat lines go into the usual chat window. Takes effect on the next login.");
             ChatIdleOpacity = ValConfig.cfg.Bind("Client", "Chat Idle Opacity", 0f, new BepInEx.Configuration.ConfigDescription("How visible the chat panel stays while nobody is chatting: 0 hides it, 1 keeps it fully visible.", new BepInEx.Configuration.AcceptableValueRange<float>(0f, 1f)));
+            ChatHover = ValConfig.cfg.Bind("Client", "Chat Hover", ChatHoverRule.InventoryOpen, "When the mouse can bring up and use the chat panel (its links, tabs and scrolling), besides while you are typing in it, when it always can. InventoryOpen: while the inventory is open. Always: whenever the cursor is free, also on the large map. Never: only while typing. At other times new messages still show, and clicks go through them.");
             ChatTimestamps = ValConfig.cfg.Bind("Client", "Chat Timestamps", true, "Shows the time of each chat message in the chat panel.");
             KeepHudOnScreen = ValConfig.cfg.Bind("Client", "Keep HUD On Screen", false, "Keeps the chat panel, party frame and activity tracker wholly on screen. Off: they may hang past the edge of the screen, as long as their top and a strip of them stay on it.");
             ChatPanelRect = ValConfig.cfg.Bind("Client", "Chat Panel Position", "", "Where the chat panel sits and how big it is (x, y, width, height from the bottom-left); set by dragging it. Empty: the default spot.");

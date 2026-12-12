@@ -1,5 +1,10 @@
 Changelog
 ---
+**1.2.1**
+- Updates the shared config panel code to follow the game's GUI scale
+- The chat panel now only reacts to the mouse while you are typing or your inventory is open
+- Typing in chat now frees the cursor, so links in it can be clicked
+
 **1.2.0**
 - Clans now build a Guild Hearth, which burns while enough building and crafting stations stand around it and makes the area a Guild Hall.
 - The clan's level is now its hall's, raised by putting what each level asks for into the hearth, with no menu to do it in.

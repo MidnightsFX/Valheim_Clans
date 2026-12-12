@@ -2,6 +2,7 @@ using Clans.Client;
 using Clans.Compat;
 using Clans.Net;
 using Clans.Settings;
+using Jotunn.Managers;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -90,6 +91,10 @@ namespace Clans.UI {
         private bool rowsDirty;
         private int tabMask = -1;
         private ChatChannel? shownChannel;
+        private bool typing;
+        // A mouse button pressed while typing is still down.
+        private bool clicking;
+        private bool holdingInput;
         // The link under the pointer, looked up again only when something there can have changed.
         private bool linkUsable;
         private Vector3 linkPointer;
@@ -199,6 +204,11 @@ namespace Clans.UI {
             ChatClient.ChannelChanged += OnChannelChanged;
             RefreshTabs();
             Rebuild();
+        }
+
+        private void OnDisable() {
+            typing = clicking = false;
+            HoldInput(false);
         }
 
         private void OnDestroy() {
@@ -394,6 +404,7 @@ namespace Clans.UI {
                 rowsDirty = false;
                 SyncRows();
             }
+            UpdateTyping(chat);
             UpdateVisibility(chat);
             if (channelLabel != null && shownChannel != ChatClient.Current) {
                 ChatChannel channel = ChatClient.Current;
@@ -410,23 +421,50 @@ namespace Clans.UI {
             scroll.verticalNormalizedPosition = 0f;
         }
 
-        // Shown while chatting, for a while after a message, whenever the cursor is free to use it and while
-        // the HUD layout is being edited; otherwise faded to the configured opacity. Hidden with the rest of
-        // the HUD, and while the Clans window is open unless someone is typing: the panel's own canvas draws over
-        // the window and would take its clicks.
+        // Typing frees the cursor, which the game keeps locked, so the panel's links can be clicked. Any click ends
+        // typing (Chat.Update closes the input, and the event system takes its focus), so the hold lasts until the
+        // button is up: a click on the panel lands and the input is focused again, and one beside it does not swing
+        // a weapon.
+        private void UpdateTyping(Chat chat) {
+            bool pressed = ZInput.GetKeyDown(KeyCode.Mouse0, logWarning: false) || ZInput.GetKeyDown(KeyCode.Mouse1, logWarning: false);
+            if (typing && pressed) {
+                clicking = true;
+                if (PointerOver()) { ChatItems.FocusAfterClick(); }
+            } else if (clicking) {
+                clicking = ZInput.GetKey(KeyCode.Mouse0, logWarning: false) || ZInput.GetKey(KeyCode.Mouse1, logWarning: false);
+            }
+            typing = chat.m_input.isFocused || clicking || ChatItems.Focusing;
+            HoldInput(typing);
+        }
+
+        private void HoldInput(bool hold) {
+            if (hold == holdingInput) { return; }
+            holdingInput = hold;
+            GUIManager.BlockInput(hold);
+        }
+
+        private bool PointerOver() => ZCursor.IsVisible && RectTransformUtility.RectangleContainsScreenPoint(rect, ZInput.pointerPosition, null);
+
+        // Shown while typing, for a while after a message, when the Chat Hover setting lets the mouse bring it up
+        // and while the HUD layout is being edited; otherwise faded to the configured opacity. Hidden with the rest
+        // of the HUD, and while the Clans window is open unless someone is typing: the panel's own canvas draws over
+        // the window and would take its clicks. The large map is under it too, so whenever the mouse may not use the
+        // panel, clicks go through it however visible it is.
         private void UpdateVisibility(Chat chat) {
             bool hudHidden = Hud.instance != null && Hud.IsUserHidden();
-            bool behindWindow = ClansWindow.IsOpen && chat.m_input.isFocused == false && HudLayout.Editing == false;
-            bool pointerOver = ZCursor.IsVisible && RectTransformUtility.RectangleContainsScreenPoint(rect, ZInput.pointerPosition, null);
-            bool active = chat.m_input.isFocused || chat.m_hideTimer < chat.m_hideDelay || InventoryGui.IsVisible() || pointerOver || HudLayout.Editing;
+            bool behindWindow = ClansWindow.IsOpen && typing == false && HudLayout.Editing == false;
+            ChatHoverRule hover = ClansConfig.ChatHover.Value;
+            bool inventory = hover != ChatHoverRule.Never && InventoryGui.IsVisible();
+            bool mouse = ZCursor.IsVisible && (typing || inventory || hover == ChatHoverRule.Always || HudLayout.Editing);
+            bool active = typing || chat.m_hideTimer < chat.m_hideDelay || inventory || HudLayout.Editing || (mouse && PointerOver());
             float target = hudHidden || behindWindow ? 0f : active ? 1f : Mathf.Clamp01(ClansConfig.ChatIdleOpacity.Value);
             group.alpha = Mathf.MoveTowards(group.alpha, target, Time.unscaledDeltaTime * 4f);
-            group.blocksRaycasts = group.alpha > 0.05f && ZCursor.IsVisible;
+            group.blocksRaycasts = group.alpha > 0.05f && mouse;
         }
 
         private void UpdateLinks() {
             Vector3 pointer = ZInput.pointerPosition;
-            bool usable = ZCursor.IsVisible && group.alpha > 0.5f;
+            bool usable = group.blocksRaycasts && group.alpha > 0.5f;
             float scrolled = scroll != null ? scroll.verticalNormalizedPosition : 0f;
             bool click = usable && ZInput.GetKeyDown(KeyCode.Mouse0, logWarning: false);
             if (linksStale || click || usable != linkUsable || pointer != linkPointer || scrolled != linkScroll) {
@@ -437,10 +475,12 @@ namespace Clans.UI {
                 FindLink(usable, pointer);
             }
             ChatLinkTarget target = ChatLog.Link(linkId);
-            if (click && target != null) {
+            if (click && target != null && target.Kind != ChatLinkKind.Item) {
+                // Following a link ends typing.
+                ChatItems.CancelFocus();
                 if (target.Kind == ChatLinkKind.Bounty) {
                     BountyShare.ShowOnMap(target.Position);
-                } else if (target.Kind != ChatLinkKind.Item) {
+                } else {
                     ChatClient.JoinInvite(target.InviteId);
                 }
             }

@@ -14,13 +14,19 @@ namespace Clans.Client {
         // What was linked into the input and not sent yet: the text shown, and a copy of the item.
         private static readonly List<KeyValuePair<string, ItemDrop.ItemData>> pending = new List<KeyValuePair<string, ItemDrop.ItemData>>();
         private static bool moveCaret;
-        // The input is focused once the right mouse button is up, so the release does not land in the game.
+        // The input is focused once the mouse buttons are up, so the release does not land in the game.
         private static bool activateOnRelease;
+
+        // The input is about to be focused.
+        internal static bool Focusing => activateOnRelease || moveCaret;
+
+        internal static void FocusAfterClick() => activateOnRelease = true;
+
+        internal static void CancelFocus() => activateOnRelease = moveCaret = false;
 
         internal static void Reset() {
             pending.Clear();
-            moveCaret = false;
-            activateOnRelease = false;
+            CancelFocus();
         }
 
         internal static bool HasPending(string text) {
@@ -36,9 +42,11 @@ namespace Clans.Client {
             Chat chat = Chat.instance;
             if (chat == null || chat.m_input == null) { return; }
             if (activateOnRelease) {
-                if (ZInput.GetKey(KeyCode.Mouse1, logWarning: false)) { return; }
+                if (ZInput.GetKey(KeyCode.Mouse0, logWarning: false) || ZInput.GetKey(KeyCode.Mouse1, logWarning: false)) { return; }
                 activateOnRelease = false;
                 chat.m_hideTimer = 0f;
+                // The game switches the input off when a click ends typing.
+                chat.m_input.gameObject.SetActive(true);
                 chat.m_input.ActivateInputField();
                 moveCaret = true;
                 return;
@@ -71,7 +79,7 @@ namespace Clans.Client {
             chat.m_input.gameObject.SetActive(true);
             string text = chat.m_input.text ?? "";
             chat.m_input.text = text.Length == 0 || text.EndsWith(" ") ? text + token + " " : text + " " + token + " ";
-            activateOnRelease = true;
+            FocusAfterClick();
         }
 
         // Replaces the linked names in a message being sent with "[[n]]" and returns the links. Names of

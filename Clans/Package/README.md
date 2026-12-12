@@ -138,7 +138,9 @@ Framework and Epic Loot). The activity tracker under the minimap shows how your 
 ### Chat channels
 
 Global (`/g`), Clan (`/c`), Party (`/p`) and Raid (`/r`) channels, each with its own tab, and item links
-(Shift + right-click an item). The clan's status message greets members in chat when they log in.
+(Shift + right-click an item). The clan's status message greets members in chat when they log in. Links and
+tabs can be clicked while you are typing or your inventory is open; at other times new messages show without getting
+in the mouse's way. The client setting Chat Hover changes this.
 
 ![Clans chat](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/Chat.png?raw=true)
 

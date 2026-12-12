@@ -116,7 +116,7 @@ Party and raid members roll Need, Greed or Pass for an activity's magic item rew
 
 [size=4][b]Chat channels[/b][/size]
 
-Global ([font=Courier New]/g[/font]), Clan ([font=Courier New]/c[/font]), Party ([font=Courier New]/p[/font]) and Raid ([font=Courier New]/r[/font]) channels, each with its own tab, and item links (Shift + right-click an item). The clan's status message greets members in chat when they log in.
+Global ([font=Courier New]/g[/font]), Clan ([font=Courier New]/c[/font]), Party ([font=Courier New]/p[/font]) and Raid ([font=Courier New]/r[/font]) channels, each with its own tab, and item links (Shift + right-click an item). The clan's status message greets members in chat when they log in. Links and tabs can be clicked while you are typing or your inventory is open; at other times new messages show without getting in the mouse's way. The client setting Chat Hover changes this.
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/Chat.png?raw=true[/img]
 
