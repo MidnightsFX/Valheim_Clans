@@ -1,5 +1,9 @@
 Changelog
 ---
+**1.2.2**
+- Now uses the set keybind for opening the clans chat
+- Improves compatibility with Path of Valheim
+
 **1.2.1**
 - Updates the shared config panel code to follow the game's GUI scale
 - The chat panel now only reacts to the mouse while you are typing or your inventory is open

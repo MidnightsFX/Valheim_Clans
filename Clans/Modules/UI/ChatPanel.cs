@@ -95,6 +95,7 @@ namespace Clans.UI {
         // A mouse button pressed while typing is still down.
         private bool clicking;
         private bool holdingInput;
+        private bool enterFree;
         // The link under the pointer, looked up again only when something there can have changed.
         private bool linkUsable;
         private Vector3 linkPointer;
@@ -207,7 +208,7 @@ namespace Clans.UI {
         }
 
         private void OnDisable() {
-            typing = clicking = false;
+            typing = clicking = enterFree = false;
             HoldInput(false);
         }
 
@@ -404,6 +405,7 @@ namespace Clans.UI {
                 rowsDirty = false;
                 SyncRows();
             }
+            OpenFromInventory();
             UpdateTyping(chat);
             UpdateVisibility(chat);
             if (channelLabel != null && shownChannel != ChatClient.Current) {
@@ -422,6 +424,17 @@ namespace Clans.UI {
             scroll.verticalNormalizedPosition = 0f;
         }
 
+        // The game opens chat with its key everywhere but in the inventory. There the key (Enter, if not re-assigned) may
+        // belong to the split dialog, a text field or a window instead, also in the frame it closes them, so it has to be
+        // free twice.
+        private void OpenFromInventory() {
+            bool free = InventoryGui.IsVisible() && InventoryGui.instance.m_splitDialog.IsActive == false && ClansWindow.IsOpen == false
+                && ClansWindow.EditingText() == false && TextInput.IsVisible() == false && Console.IsVisible() == false
+                && Menu.IsVisible() == false && UnifiedPopup.IsVisible() == false;
+            if (free && enterFree && ZInput.GetButtonDown(ChatKey.Name)) { ChatItems.FocusInput(); }
+            enterFree = free;
+        }
+
         // Typing frees the cursor, which the game keeps locked, so the panel's links can be clicked. Any click ends
         // typing (Chat.Update closes the input, and the event system takes its focus), so the hold lasts until the
         // button is up: a click on the panel lands and the input is focused again, and one beside it does not swing
@@ -430,7 +443,7 @@ namespace Clans.UI {
             bool pressed = ZInput.GetKeyDown(KeyCode.Mouse0, logWarning: false) || ZInput.GetKeyDown(KeyCode.Mouse1, logWarning: false);
             if (typing && pressed) {
                 clicking = true;
-                if (PointerOver()) { ChatItems.FocusAfterClick(); }
+                if (PointerOver()) { ChatItems.FocusInput(); }
             } else if (clicking) {
                 clicking = ZInput.GetKey(KeyCode.Mouse0, logWarning: false) || ZInput.GetKey(KeyCode.Mouse1, logWarning: false);
             }

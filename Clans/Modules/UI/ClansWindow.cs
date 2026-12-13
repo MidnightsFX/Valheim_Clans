@@ -54,13 +54,15 @@ namespace Clans.UI {
         }
 
         internal static void Open(string page = null) {
+            // Before the window is built, which takes the PvP toggle out of the inventory's row: the Clan button gets
+            // its place in that row from the toggle when the inventory first opens (InventoryHooks).
+            if (InventoryGui.instance != null && InventoryGui.IsVisible() == false) {
+                InventoryGui.instance.Show(null);
+            }
             ClansWindow window = Ensure();
             if (window == null) {
                 ClanNotices.ShowError(UiBind.Loc("$clans_ui_missing"));
                 return;
-            }
-            if (InventoryGui.instance != null && InventoryGui.IsVisible() == false) {
-                InventoryGui.instance.Show(null);
             }
             window.gameObject.SetActive(true);
             window.transform.SetAsLastSibling();
@@ -323,7 +325,7 @@ namespace Clans.UI {
         }
 
         // Escape while typing only leaves the field.
-        private static bool EditingText() {
+        internal static bool EditingText() {
             GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             TMP_InputField field = selected != null ? selected.GetComponent<TMP_InputField>() : null;
             return field != null && field.isFocused;

@@ -56,15 +56,9 @@ namespace Clans.UI {
                 Logger.LogWarning("The inventory screen has no PvP toggle or Trophies button; the Clan button was not added.");
                 return;
             }
-            RectTransform pvpRect = (RectTransform)pvp.transform;
             GameObject button = Object.Instantiate(trophies.gameObject, trophies.parent, false);
             button.name = ButtonName;
-            RectTransform rect = (RectTransform)button.transform;
-            rect.anchorMin = pvpRect.anchorMin;
-            rect.anchorMax = pvpRect.anchorMax;
-            rect.pivot = pvpRect.pivot;
-            rect.anchoredPosition = pvpRect.anchoredPosition;
-            rect.sizeDelta = pvpRect.sizeDelta;
+            PlaceButton(gui);
 
             Transform icon = button.transform.Find("Image");
             Sprite sprite = ClansAssets.BundleSprite("clans_button");
@@ -75,6 +69,28 @@ namespace Clans.UI {
 
             // Hidden until the window is first built and takes it into its header.
             pvp.gameObject.SetActive(false);
+        }
+
+        // Where the PvP toggle is in the row, for as long as it is there: the window takes it out when first built.
+        private static void PlaceButton(InventoryGui gui) {
+            Transform button = gui.m_info != null ? gui.m_info.Find(ButtonName) : null;
+            if (button == null || gui.m_pvp == null || gui.m_pvp.transform.parent != button.parent) { return; }
+            RectTransform rect = (RectTransform)button;
+            RectTransform pvpRect = (RectTransform)gui.m_pvp.transform;
+            rect.anchorMin = pvpRect.anchorMin;
+            rect.anchorMax = pvpRect.anchorMax;
+            rect.pivot = pvpRect.pivot;
+            rect.anchoredPosition = pvpRect.anchoredPosition;
+            rect.sizeDelta = pvpRect.sizeDelta;
+            rect.localScale = pvpRect.localScale;
+        }
+
+        // Path of Valheiman shrinks and respaces the vanilla buttons, the hidden PvP toggle among them, the first
+        // time the inventory opens, to fit its loot filter at the end of the row. Last, so it has done so by now.
+        [HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Show))]
+        private static class FollowRow {
+            [HarmonyPriority(Priority.Last)]
+            private static void Postfix(InventoryGui __instance) => PlaceButton(__instance);
         }
 
         internal static void Tick() {
@@ -96,6 +112,8 @@ namespace Clans.UI {
             rect.SetParent(slot, false);
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             rect.anchoredPosition = Vector2.zero;
+            // Path of Valheiman shrinks it with the rest of the row.
+            rect.localScale = Vector3.one;
             pvp.gameObject.SetActive(true);
         }
     }

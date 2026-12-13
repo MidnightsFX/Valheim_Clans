@@ -20,7 +20,7 @@ namespace Clans.Client {
         // The input is about to be focused.
         internal static bool Focusing => activateOnRelease || moveCaret;
 
-        internal static void FocusAfterClick() => activateOnRelease = true;
+        internal static void FocusInput() => activateOnRelease = true;
 
         internal static void CancelFocus() => activateOnRelease = moveCaret = false;
 
@@ -79,7 +79,7 @@ namespace Clans.Client {
             chat.m_input.gameObject.SetActive(true);
             string text = chat.m_input.text ?? "";
             chat.m_input.text = text.Length == 0 || text.EndsWith(" ") ? text + token + " " : text + " " + token + " ";
-            FocusAfterClick();
+            FocusInput();
         }
 
         // Replaces the linked names in a message being sent with "[[n]]" and returns the links. Names of

@@ -116,7 +116,7 @@ Party and raid members roll Need, Greed or Pass for an activity's magic item rew
 
 [size=4][b]Chat channels[/b][/size]
 
-Global ([font=Courier New]/g[/font]), Clan ([font=Courier New]/c[/font]), Party ([font=Courier New]/p[/font]) and Raid ([font=Courier New]/r[/font]) channels, each with its own tab, and item links (Shift + right-click an item). The clan's status message greets members in chat when they log in. Links and tabs can be clicked while you are typing or your inventory is open; at other times new messages show without getting in the mouse's way. The client setting Chat Hover changes this.
+Global ([font=Courier New]/g[/font]), Clan ([font=Courier New]/c[/font]), Party ([font=Courier New]/p[/font]) and Raid ([font=Courier New]/r[/font]) channels, each with its own tab, and item links (Shift + right-click an item). The clan's status message greets members in chat when they log in. Enter opens chat, also while your inventory is open; pick another key for it in the game's Keyboard & Mouse settings. Links and tabs can be clicked while you are typing or your inventory is open; at other times new messages show without getting in the mouse's way. The client setting Chat Hover changes this.
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/Chat.png?raw=true[/img]
 
@@ -199,6 +199,7 @@ The YAML files live in [font=Courier New]BepInEx/config/Clans/[/font]. The serve
 [*][b]My Little UI:[/b] its item links show in the Clans chat.[/*]
 [*][b]Chatter:[/b] Clans chat lines go into Chatter's window.[/*]
 [*][b]Auga:[/b] the Clan and activity tracker buttons sit in the row under your character's name, and the Clans window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns the look off). With an older Auga, open the Clans window with its hotkey.[/*]
+[*][b]Path of Valheiman:[/b] the Clan button sits beside its loot filter button.[/*]
 [*][b]Not compatible[/b] with Smoothbrain's Groups and Guilds mods, which do the same job.[/*]
 [/list]
 

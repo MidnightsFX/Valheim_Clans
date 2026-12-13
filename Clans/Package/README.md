@@ -138,7 +138,8 @@ Framework and Epic Loot). The activity tracker under the minimap shows how your 
 ### Chat channels
 
 Global (`/g`), Clan (`/c`), Party (`/p`) and Raid (`/r`) channels, each with its own tab, and item links
-(Shift + right-click an item). The clan's status message greets members in chat when they log in. Links and
+(Shift + right-click an item). The clan's status message greets members in chat when they log in. Enter opens
+chat, also while your inventory is open; pick another key for it in the game's Keyboard & Mouse settings. Links and
 tabs can be clicked while you are typing or your inventory is open; at other times new messages show without getting
 in the mouse's way. The client setting Chat Hover changes this.
 
@@ -240,6 +241,7 @@ explains its own settings at the top.
 - **Auga:** the Clan and activity tracker buttons sit in the row under your character's name, and the Clans
   window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns
   the look off). With an older Auga, open the Clans window with its hotkey.
+- **Path of Valheiman:** the Clan button sits beside its loot filter button.
 - **Not compatible** with Smoothbrain's Groups and Guilds mods, which do the same job.
 
 ## For mod authors
