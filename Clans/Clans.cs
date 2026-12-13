@@ -31,7 +31,7 @@ namespace Clans
     {
         public const string PluginGUID = "MidnightsFX.Clans";
         public const string PluginName = "Clans";
-        public const string PluginVersion = "1.2.1";
+        public const string PluginVersion = "1.2.2";
 
         internal static ManualLogSource Log;
         internal ValConfig cfg;
