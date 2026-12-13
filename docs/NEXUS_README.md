@@ -199,7 +199,7 @@ The YAML files live in [font=Courier New]BepInEx/config/Clans/[/font]. The serve
 [*][b]My Little UI:[/b] its item links show in the Clans chat.[/*]
 [*][b]Chatter:[/b] Clans chat lines go into Chatter's window.[/*]
 [*][b]Auga:[/b] the Clan and activity tracker buttons sit in the row under your character's name, and the Clans window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns the look off). With an older Auga, open the Clans window with its hotkey.[/*]
-[*][b]Path of Valheiman:[/b] the Clan button sits beside its loot filter button.[/*]
+[*][b]Path of Valheiman and Aesir Lineage:[/b] the Clan button shares the inventory's row evenly with their buttons (Aesir Lineage 0.9.1 or newer when all three are installed).[/*]
 [*][b]Not compatible[/b] with Smoothbrain's Groups and Guilds mods, which do the same job.[/*]
 [/list]
 

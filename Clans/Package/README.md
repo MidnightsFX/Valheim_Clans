@@ -241,7 +241,8 @@ explains its own settings at the top.
 - **Auga:** the Clan and activity tracker buttons sit in the row under your character's name, and the Clans
   window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns
   the look off). With an older Auga, open the Clans window with its hotkey.
-- **Path of Valheiman:** the Clan button sits beside its loot filter button.
+- **Path of Valheiman and Aesir Lineage:** the Clan button shares the inventory's row evenly with their buttons (Aesir
+  Lineage 0.9.1 or newer when all three are installed).
 - **Not compatible** with Smoothbrain's Groups and Guilds mods, which do the same job.
 
 ## For mod authors

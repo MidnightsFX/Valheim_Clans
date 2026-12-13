@@ -86,10 +86,11 @@ namespace Clans.UI {
         }
 
         // Path of Valheiman shrinks and respaces the vanilla buttons, the hidden PvP toggle among them, the first
-        // time the inventory opens, to fit its loot filter at the end of the row. Last, so it has done so by now.
+        // time the inventory opens, to fit its loot filter at the end of the row. Low is after that, and before Aesir
+        // Lineage (VeryLow) spreads out the whole row, where this button and the toggle must share a place.
         [HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Show))]
         private static class FollowRow {
-            [HarmonyPriority(Priority.Last)]
+            [HarmonyPriority(Priority.Low)]
             private static void Postfix(InventoryGui __instance) => PlaceButton(__instance);
         }
 

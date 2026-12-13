@@ -6,6 +6,7 @@ using Clans.Server;
 using Clans.Server.Model;
 using Clans.Settings;
 using Clans.UI.Pages;
+using HarmonyLib;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -250,6 +251,7 @@ namespace Clans.UI {
         private const string ButtonName = "Clans_TrackerButton";
         private const float GapLeftOfButton = 6f;
         private const float GapBelowButton = 6f;
+        private const float BoardOverlap = 6f;
 
         private GameObject button;
         private RectTransform buttonRect;
@@ -271,16 +273,7 @@ namespace Clans.UI {
 
             GameObject button = MakeButton(gui.m_repairButton.gameObject, info);
             RectTransform rect = (RectTransform)button.transform;
-            RectTransform textsRect = (RectTransform)texts;
-            // As far left of the compendium as the Skills button is right of it.
-            Transform skills = info.Find("Skills");
-            float step = skills != null
-                ? ((RectTransform)skills).anchoredPosition.x - textsRect.anchoredPosition.x
-                : textsRect.sizeDelta.x * 1.7f;
-            rect.anchorMin = textsRect.anchorMin;
-            rect.anchorMax = textsRect.anchorMax;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = textsRect.anchoredPosition - new Vector2(step, 0f);
+            PlaceButton(gui);
 
             // In the inventory screen's root rather than the top-right panel, so the panels drawn after that
             // one (crafting, containers) cannot cover it.
@@ -301,6 +294,31 @@ namespace Clans.UI {
             ActivityClient.Changed += owner.Refresh;
             ClanClient.AccountChanged += owner.Refresh;
             owner.Refresh();
+        }
+
+        // As far left of the compendium as the Skills button is right of it, but no further than the board's edge, which
+        // it hangs from: Aesir Lineage spreads the row out so wide that a whole step would leave it floating beside it.
+        private static void PlaceButton(InventoryGui gui) {
+            RectTransform info = gui.m_info;
+            RectTransform rect = info != null ? info.Find(ButtonName) as RectTransform : null;
+            RectTransform texts = info != null ? info.Find("Texts") as RectTransform : null;
+            if (rect == null || texts == null) { return; }
+            RectTransform skills = info.Find("Skills") as RectTransform;
+            float step = skills != null ? skills.anchoredPosition.x - texts.anchoredPosition.x : texts.sizeDelta.x * 1.7f;
+            rect.anchorMin = texts.anchorMin;
+            rect.anchorMax = texts.anchorMax;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.localScale = texts.localScale;
+            float boardEdge = -texts.anchorMin.x * info.rect.width;
+            float furthest = boardEdge + BoardOverlap - rect.rect.width * rect.localScale.x / 2f;
+            rect.anchoredPosition = new Vector2(Mathf.Max(texts.anchoredPosition.x - step, furthest), texts.anchoredPosition.y);
+        }
+
+        // Last, once the mods that rearrange the row as the inventory opens have done so (InventoryHooks).
+        [HarmonyPatch(typeof(InventoryGui), nameof(InventoryGui.Show))]
+        private static class FollowRow {
+            [HarmonyPriority(Priority.Last)]
+            private static void Postfix(InventoryGui __instance) => PlaceButton(__instance);
         }
 
         internal static void CreateForAuga(InventoryGui gui) {

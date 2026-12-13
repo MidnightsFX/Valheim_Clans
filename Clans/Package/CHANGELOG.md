@@ -2,7 +2,7 @@ Changelog
 ---
 **1.2.2**
 - Now uses the set keybind for opening the clans chat
-- Improves compatibility with Path of Valheim
+- Improves compatibility with Path of Valheim and Aesir Lineage
 
 **1.2.1**
 - Updates the shared config panel code to follow the game's GUI scale
