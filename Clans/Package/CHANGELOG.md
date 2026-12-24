@@ -1,5 +1,12 @@
 Changelog
 ---
+**1.3.0**
+- Works with the private portals and destination pickers of Adjustable Portals
+	- Clans can now make it so only members can use a portal
+
+**1.2.3**
+- Global chat can now be posted to Discord through Valheim Enforcer.
+
 **1.2.2**
 - Now uses the set keybind for opening the clans chat
 - Improves compatibility with Path of Valheim and Aesir Lineage

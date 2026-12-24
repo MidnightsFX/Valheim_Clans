@@ -10,6 +10,8 @@ namespace Clans.Compat {
         internal const string ValheimFortressGuid = "MidnightsFX.ValheimFortress";
         // Clan halls are islands Eternal Hall keeps (Compat/EternalHallApi.cs).
         internal const string EternalHallGuid = "MidnightsFX.EternalHall";
+        // Posts Global chat to Discord (Compat/EnforcerChat.cs).
+        internal const string EnforcerGuid = "MidnightsFX.ValheimEnforcer";
         // Incompatible: BepInEx does not load Clans when either is installed (see ClansPlugin).
         internal const string GroupsGuid = "org.bepinex.plugins.groups";
         internal const string GuildsGuid = "org.bepinex.plugins.guilds";

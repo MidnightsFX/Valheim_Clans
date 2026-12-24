@@ -1,8 +1,8 @@
 # ClansAPI
 
 This is a typed, soft-dependency wrapper over the Clans mod's `Clans.API`: who is in which clan, clan levels,
-members' ranks and rights, parties and raids, and each clan's treasury and storage. The full reference is
-[docs/API.md](../docs/API.md).
+members' ranks and rights, parties and raids, guild portals, and each clan's treasury and
+storage. The full reference is [docs/API.md](../docs/API.md).
 
 ## Use it
 
@@ -24,8 +24,8 @@ members' ranks and rights, parties and raids, and each clan's treasury and stora
    if (clan != 0 && Clans.GetClanLevel(clan) >= 3) { /* ... */ }
    ```
 
-Every method is safe when Clans is not installed. Queries return `0`, `-1`, `false`, `""` or an empty list;
-changes return `false` with the error `notInstalled`. Use `Clans.IsLoaded()` when you need to know which case
+Every method is safe when Clans is not installed. Queries return `0`, `-1`, `false`, `""` or an empty list
+(`CanUsePortal` and `CanChangePortal` return `true`); changes return `false` with the error `notInstalled`. Use `Clans.IsLoaded()` when you need to know which case
 you are in.
 
 Each endpoint is bound once to a typed delegate on first use, so a call costs no reflection. If the installed

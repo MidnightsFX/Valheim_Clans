@@ -2,7 +2,7 @@ Clans
 
 Clans for Valheim, inspired by the guilds of Guild Wars. A Guild Hall your clan builds in the world, member ranks, clan activities, shared storage and party support.
 
-Around that, Clans adds what several large groups need to share one server, whether they play together or against each other: parties and raids, clan wars, chat channels, clan-only map sharing and tombstones that only your clan can open.
+Around that, Clans adds what several large groups need to share one server, whether they play together or against each other: parties and raids, clan wars, chat channels, clan-only map sharing, guild portals, and tombstones that only your clan can open.
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanLandingPage.png?raw=true[/img]
 
@@ -53,7 +53,7 @@ Open it with the [b]Clan[/b] button in the row of round buttons at the top right
 
 [size=4][b]Ranks and members[/b][/size]
 
-A clan starts with five ranks. The leader can rename, reorder, add and remove ranks, and choose what each one may do: invite, kick, promote, manage wars, use storage, take from the treasury and more. Membership is per account, so all of a player's characters belong to the same clan.
+A clan starts with five ranks. The leader can rename, reorder, add and remove ranks, and choose what each one may do: invite, kick, promote, manage wars, use storage, take from the treasury, manage guild portals and more. Membership is per account, so all of a player's characters belong to the same clan.
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanOnline.png?raw=true[/img]
 
@@ -99,6 +99,17 @@ Only a tombstone's owner and their clanmates can open it, so nobody can loot a p
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/War3.png?raw=true[/img]
 
+[size=4][b]Guild portals[/b][/size]
+
+Ranks allowed to manage guild portals can make a portal their clan's. Look at a portal to see whose it is, and use its alt-use (Shift + E) to switch it.
+
+[list]
+[*][b]Public[/b] - anyone can go through it and change it.[/*]
+[*][b]Guild[/b] - only the clan's members can go through it, and only ranks allowed to manage guild portals can change it.[/*]
+[/list]
+
+Changing a portal means its tag, whose it is and taking it down with a hammer; weapons and creatures can still break it. Both ends count: nobody goes through to a portal they may not use. A guild portal links only to portals of the same clan or the same builder, so a stranger's portal with the same tag cannot take its place. The server setting Guild Portals turns this off. For private portals, add Adjustable Portals and turn them on in its settings.
+
 [size=4][b]Clan activities[/b][/size]
 
 A clan starts an activity at its lit Guild Hearth (alt-use on the hearth), on Easy, Normal or Hard, with an offering, and runs one of each at a time. There are no weekly lockouts: a clan runs them as often as it can pay. Each pays out clan experience, treasury coins and rewards for everyone who took part.
@@ -117,6 +128,8 @@ Party and raid members roll Need, Greed or Pass for an activity's magic item rew
 [size=4][b]Chat channels[/b][/size]
 
 Global ([font=Courier New]/g[/font]), Clan ([font=Courier New]/c[/font]), Party ([font=Courier New]/p[/font]) and Raid ([font=Courier New]/r[/font]) channels, each with its own tab, and item links (Shift + right-click an item). The clan's status message greets members in chat when they log in. Enter opens chat, also while your inventory is open; pick another key for it in the game's Keyboard & Mouse settings. Links and tabs can be clicked while you are typing or your inventory is open; at other times new messages show without getting in the mouse's way. The client setting Chat Hover changes this.
+
+With Valheim Enforcer 0.41.0 or later on the server, Global chat can also be posted to a Discord channel. Set it up in Enforcer's settings; Clan, Party and Raid chat never leave the game.
 
 [img]https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/Chat.png?raw=true[/img]
 
@@ -198,6 +211,7 @@ The YAML files live in [font=Courier New]BepInEx/config/Clans/[/font]. The serve
 [*][b]Item Favorite Framework:[/b] Need / Greed / Pass rolls for activity loot.[/*]
 [*][b]My Little UI:[/b] its item links show in the Clans chat.[/*]
 [*][b]Chatter:[/b] Clans chat lines go into Chatter's window.[/*]
+[*][b]Adjustable Portals:[/b] with its private portals turned on, a box in the portal naming window replaces the switch and makes a portal public, your guild's or private to its builder. Its list, map and starfield offer only the portals you may use (Adjustable Portals 0.10.0 or newer).[/*]
 [*][b]Auga:[/b] the Clan and activity tracker buttons sit in the row under your character's name, and the Clans window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns the look off). With an older Auga, open the Clans window with its hotkey.[/*]
 [*][b]Path of Valheiman and Aesir Lineage:[/b] the Clan button shares the inventory's row evenly with their buttons (Aesir Lineage 0.9.1 or newer when all three are installed).[/*]
 [*][b]Not compatible[/b] with Smoothbrain's Groups and Guilds mods, which do the same job.[/*]
@@ -206,4 +220,4 @@ The YAML files live in [font=Courier New]BepInEx/config/Clans/[/font]. The serve
 
 [size=5][b]For mod authors[/b][/size]
 
-Other mods can ask Clans who is in which clan, party and raid, each clan's level, and each member's rank and rights. On the server they can also add and take a clan's treasury coins and storage items, and hear about joins, leaves, rank changes and level ups as they happen. A one-file soft-dependency shim and the full reference are in the Clans repository, under [font=Courier New]ClansAPI/[/font] and [font=Courier New]docs/API.md[/font].
+Other mods can ask Clans who is in which clan, party and raid, each clan's level, each member's rank and rights, and who may use a guild portal. On the server they can also add and take a clan's treasury coins and storage items, and hear about joins, leaves, rank changes and level ups as they happen. A one-file soft-dependency shim and the full reference are in the Clans repository, under [font=Courier New]ClansAPI/[/font] and [font=Courier New]docs/API.md[/font].

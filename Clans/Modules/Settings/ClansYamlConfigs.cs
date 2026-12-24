@@ -72,7 +72,7 @@ namespace Clans {
 #     Permissions  list   Any of: ManageApplications, Invite, Kick, Promote, Demote, EditInfo,
 #                         EditEmblem, ManageWar, StartActivities, StorageDeposit,
 #                         StorageWithdraw, TreasuryDonate, TreasuryWithdraw, EditRanks, UpgradeClan,
-#                         ClanHall
+#                         ClanHall, ManagePortals
 #
 # Nobody can kick, promote or demote a member of their own rank or higher.
 #################################################";

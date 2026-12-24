@@ -7,6 +7,8 @@ Clans gives other mods a read of its clans and, on the server, access to their c
 - **Ranks and rights:** a member's rank (position, id and name) and whether their rank allows something,
   such as withdrawing from storage.
 - **Parties and raids:** who is in which party, raid and squad, and who leads each.
+- **Guild portals:** which clan a portal belongs to and who may use and change it, and on the server give it to a
+  clan.
 - **Treasury and storage:** read a clan's coins and its shared storage tabs, and on the server add or take
   coins and items.
 - **Listeners:** a callback whenever any of that changes, and on the server one JSON event per change
@@ -27,6 +29,7 @@ API is on every machine. What each machine knows differs, and is covered under
 - [Membership](#membership)
 - [Ranks and rights](#ranks-and-rights)
 - [Parties and raids](#parties-and-raids)
+- [Guild portals](#guild-portals)
 - [Treasury](#treasury)
 - [Storage](#storage)
 - [Listeners and server events](#listeners-and-server-events)
@@ -79,7 +82,8 @@ public class MyMod : BaseUnityPlugin {
 
 ### When Clans is missing or older
 
-Without Clans every call is safe: queries return their "nothing" value (below), changes return `false` with
+Without Clans every call is safe: queries return their "nothing" value (below; `CanUsePortal` and
+`CanChangePortal` return `true`, as nothing keeps anyone out), changes return `false` with
 the error `notInstalled`, and listeners are never called. `Clans.IsLoaded()` tells you which case you are in.
 
 An endpoint an older Clans lacks behaves the same way. Check `Clans.GetApiVersion()` or
@@ -126,9 +130,10 @@ Clans' server decides everything and keeps every clan's full record. Clients get
 | Ranks list and rights | every clan | their own clan |
 | A player's party, raid and squad | everyone in one | anyone online, and everyone in their own party or raid |
 | A party's or raid's members and leader | every one, members in the disconnect grace period too | their own in full; others' online members (a raid's leader when online) |
+| A portal's clan | every portal | portals that have been near them |
 | Treasury, experience, tab count | every clan | their own clan |
 | Storage contents | every clan | ask with `RequestStorageJson` (their own clan, rank permitting) |
-| Changing treasury and storage | yes | no |
+| Changing treasury, storage and portals | yes | no |
 
 `Clans.HasFullData()` is `true` on the server. `Clans.IsReady()` is `true` once there is anything to answer
 from. On the server that is once the world's clans are loaded. On a client it is once the server has welcomed
@@ -139,7 +144,7 @@ the player, a moment after their character spawns. Before that, everyone looks c
 | Endpoint | Returns |
 |---|---|
 | `IsLoaded()` | Clans is installed and its API was found (shim only). |
-| `GetApiVersion()` | The API version, `2` for this one. `0` without Clans. |
+| `GetApiVersion()` | The API version, `3` for this one. `0` without Clans. |
 | `GetPluginVersion()` | Clans' version, e.g. `"1.0.0"`. |
 | `HasEndpoint(string name)` | Whether the installed Clans has the endpoint. |
 | `IsReady()` | There is clan data to answer from. See above. |
@@ -250,6 +255,7 @@ Permission names, also the shim's `Permission*` constants:
 | `TreasuryDonate`, `TreasuryWithdraw` | give coins to, or take them from, the treasury |
 | `UpgradeClan` | tend the Guild Hearth: build it, and take the hall's pieces down |
 | `ClanHall` | buy the clan a hall island from Hildir (with Eternal Hall) |
+| `ManagePortals` | make portals the clan's, and change or take down the clan's portals |
 
 `UpgradeStorage` and `ClanFeasts` were retired in 1.2.0, when storage tabs came with the hall level and guild feasts
 were no longer bought. `HasPermission` answers `false` for them, and the shim marks their constants obsolete.
@@ -285,6 +291,41 @@ shown offline, and is then removed.
 
 A raid is `{"id":9,"leaderId":"...","squads":[...]}`, each squad in the party shape above, in squad order. A party
 outside a raid has `raidId` and `squad` `0`.
+
+## Guild portals
+
+A clan can make a portal its own: its members use it, and its ranks with `ManagePortals` change it. Any other portal
+is public as far as Clans goes. Portals only their builder can use are [Adjustable
+Portals](https://github.com/MidnightsFX/Valheim_Adjustable_Portals)'. A portal is named by its world object: a loaded
+`TeleportWorld`'s `m_nview.GetZDO()`, or one of `ZDOMan.instance.GetPortalList()` on the server. These are API 3.
+
+| Endpoint | Returns |
+|---|---|
+| `GetPortalClanId(ZDO portal)` | The clan whose portal it is. `0` for a public one. |
+| `CanUsePortal(ZDO portal, string accountId)` | The account may go through it. |
+| `CanChangePortal(ZDO portal, string accountId)` | The account may set its tag, make it public and take it down. |
+| `CanClaimPortal(ZDO portal, string accountId)` | The account may make it its own clan's. |
+| `GetPortalRefusal(ZDO portal, string accountId)` | What Clans tells a player it turns away, in this machine's language. `""` when they may use it. |
+| `SetPortalClan(ZDO portal, long clanId)` | Server only. Makes it the clan's, or public with `0`. `false` on a client, for no portal or no such clan, and for a clan while guild portals are off. |
+| `HandlePortalSwitch(Func<bool> handled)` | Takes over switching portals, below. |
+
+A guild portal whose clan is gone is public, and so is every portal while the server's `Guild Portals` setting is off.
+
+- **Both ends count.** A trip needs `CanUsePortal` for the portal left and the portal reached. Clans checks both
+  itself for trips through `TeleportWorld.Teleport`. A mod that calls `Player.TeleportTo` has to ask.
+- **Ask on the server about far portals.** A client only has the portals that have been near it, and its copy can be
+  out of date.
+- **On a client**, `CanChangePortal` and `CanClaimPortal` are known for the local player and their clan only.
+- **`SetPortalClan` does not check who asks.** Check `CanClaimPortal` or `CanChangePortal` for the player first. A
+  portal that may no longer link to its other end loses the link.
+- **Listeners** do not run when a portal changes hands. Ask when you need the answer.
+
+**Your own kinds of portal.** Clans switches a portal between public and guild on alt-use. If your mod adds another
+kind, call `HandlePortalSwitch` on every machine. While `handled` answers `true`, Clans drops its alt-use, the prompt
+for it and the "Public" line in the hover text, and refuses its own requests to switch. Your mod then switches portals
+on the server with `SetPortalClan`. Clans goes on enforcing guild portals and describing them in the hover text. The
+last caller's function counts, and `null` gives the switch back. Adjustable Portals does this while its private
+portals are on.
 
 ## Treasury
 
@@ -465,6 +506,16 @@ bool quartermaster = Clans.HasPermission(me, Clans.PermissionStorageWithdraw);
 ```
 
 Check again on the server before doing anything that matters. A client's answer only decides what to show.
+
+### Offer a player only the portals they may use
+
+```csharp
+// On the server, answering a client's request: sender is the routed RPC's sender.
+string account = Clans.GetAccountIdOfPeer(sender);
+foreach (ZDO portal in ZDOMan.instance.GetPortalList()) {
+    if (Clans.CanUsePortal(portal, account)) { /* offer it, marked when Clans.GetPortalClanId(portal) is not 0 */ }
+}
+```
 
 ### Pay a reward into the clan's treasury
 

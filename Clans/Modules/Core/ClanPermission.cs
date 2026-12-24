@@ -27,6 +27,7 @@ namespace Clans.Core {
         // Retired in 1.2.0 (bought guild feasts), like UpgradeStorage.
         ClanFeasts = 1 << 16,
         ClanHall = 1 << 17,
+        ManagePortals = 1 << 18,
     }
 
     internal static class ClanPermissions {

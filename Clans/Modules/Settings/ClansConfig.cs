@@ -35,6 +35,7 @@ namespace Clans.Settings {
         internal static ConfigEntry<bool> EnableBanners;
         internal static ConfigEntry<bool> EnableFeasts;
         internal static ConfigEntry<bool> EnableClanHalls;
+        internal static ConfigEntry<bool> EnableGuildPortals;
 
         // Clans
         internal static ConfigEntry<int> CreationFee;
@@ -127,6 +128,7 @@ namespace Clans.Settings {
             EnableBanners = ValConfig.BindServerConfig("Features", "Clan Banners", true, "Lets clan members build clan banners, in seven colours, which show their clan's emblem to everyone. Banners already up keep showing it.");
             EnableFeasts = ValConfig.BindServerConfig("Features", "Guild Feasts", true, "Feasts set out in a lit Guild Hall serve more, and give its clan's members the Guild Feast effect; Guild Banquets are cooked at the Guild Kitchen. Off: feasts set out from then on are plain vanilla feasts, nobody gets the Guild Feast effect, and no banquets are cooked.");
             EnableClanHalls = ValConfig.BindServerConfig("Features", "Clan Halls", true, "Lets clans buy a hall island from Hildir and teleport to it from the Clans window. Needs Eternal Hall on the server; without it there are no clan halls.");
+            EnableGuildPortals = ValConfig.BindServerConfig("Features", "Guild Portals", true, "Lets ranks with the ManagePortals permission make a portal their clan's: only its members can use it, and only those ranks can change it or take it down. Off: guild portals are open to everyone, and stay marked for when this is turned back on.");
 
             CreationFee = ValConfig.BindServerConfig("Clans", "Creation Fee", 1000, "Coins the founder pays to create a clan.", false, 0, 100000);
             NameMinLength = ValConfig.BindServerConfig("Clans", "Name Min Length", 3, "Shortest clan name allowed.", false, 1, 32);

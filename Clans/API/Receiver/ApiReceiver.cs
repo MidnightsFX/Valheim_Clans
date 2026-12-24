@@ -1,7 +1,9 @@
 using Clans.Client;
 using Clans.Core;
+using Clans.Gameplay;
 using Clans.Net;
 using Clans.Settings;
+using Clans.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,6 +37,7 @@ namespace Clans {
         public abstract List<string> GetOnlineMemberIds(long clanId);
         public abstract long GetTreasury(long clanId);
         public abstract int GetSharedTabCount(long clanId);
+        public abstract bool SetPortalClan(ZDO portal, long clanId);
         public abstract bool AddTreasury(long clanId, long coins, string reason);
         public abstract bool TakeTreasury(long clanId, long coins, string reason);
         public abstract bool TakeStorageItems(long clanId, string itemsJson, string reason, out string error);
@@ -57,6 +60,8 @@ namespace Clans {
         // Null when there is no such party or raid, or nothing is known of it here.
         protected abstract PartyView Party(long partyId);
         protected abstract RaidView Raid(long raidId);
+        // False while this machine has no clans to look in yet.
+        protected abstract bool ClanGone(long clanId);
         // What the clan's shared tabs hold. Null when not known here.
         protected abstract StorageContents Storage(long clanId);
 
@@ -242,6 +247,26 @@ namespace Clans {
             }
             return json.End().End();
         }
+
+        public long GetPortalClanId(ZDO portal) => GuildPortal.ClanOf(portal, ClanGone);
+
+        public bool CanUsePortal(ZDO portal, string accountId) => portal != null && GuildPortal.MayUse(GetPortalClanId(portal), GetClanIdOf(accountId));
+
+        public bool CanChangePortal(ZDO portal, string accountId) {
+            return portal != null && GuildPortal.MayChange(GetPortalClanId(portal), GetClanIdOf(accountId), ManagesPortals(accountId));
+        }
+
+        public bool CanClaimPortal(ZDO portal, string accountId) {
+            return portal != null && GuildPortal.MayClaim(GetPortalClanId(portal), GetClanIdOf(accountId), ManagesPortals(accountId));
+        }
+
+        public string GetPortalRefusal(ZDO portal, string accountId) {
+            return portal == null || CanUsePortal(portal, accountId) ? "" : UiBind.Loc("$clans_portal_locked", GetClanName(GetPortalClanId(portal)));
+        }
+
+        public void HandlePortalSwitch(Func<bool> handled) => GuildPortal.HandleSwitch(handled);
+
+        private bool ManagesPortals(string accountId) => Permissions(accountId).Has(ClanPermission.ManagePortals);
 
         public string GetStorageJson(long clanId) {
             StorageContents contents = Storage(clanId);

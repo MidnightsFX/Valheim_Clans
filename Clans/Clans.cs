@@ -20,6 +20,7 @@ namespace Clans
     [BepInDependency(Compat.ModPresence.EpicLootGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(Compat.ModPresence.ValheimFortressGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(Compat.ModPresence.EternalHallGuid, BepInDependency.DependencyFlags.SoftDependency)]
+    [BepInDependency(Compat.ModPresence.EnforcerGuid, BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency(ItemFavoriteFrameworkAPI.ItemFavorites.PluginGuid, BepInDependency.DependencyFlags.SoftDependency)]
     // Load order, so Auga's API (Compat/AugaAPI.cs) is there to call. Auga also restyles the UI of every plugin that
     // lists it, which Awake opts out of: Compat/AugaSkin.cs styles Clans itself.
@@ -31,7 +32,7 @@ namespace Clans
     {
         public const string PluginGUID = "MidnightsFX.Clans";
         public const string PluginName = "Clans";
-        public const string PluginVersion = "1.2.2";
+        public const string PluginVersion = "1.3.0";
 
         internal static ManualLogSource Log;
         internal ValConfig cfg;

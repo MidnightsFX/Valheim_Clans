@@ -74,6 +74,9 @@ namespace Clans.Net {
         HallOffer = 185,
         BuyHall = 186,
 
+        // A portal the clan's or public (Server.PortalService).
+        SetGuildPortal = 187,
+
         // ---- server -> client ----
         Welcome = 200,
         Response = 201,

@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using ValheimEnforcerAPI;
 
 namespace Clans.Server {
     // Clans' chat channels: Global (everyone on the server), Clan, Party and Raid. Vanilla's say, shout and
@@ -71,6 +72,15 @@ namespace Clans.Server {
             message.Links.AddRange(links);
             Deliver(to, message);
             request.Ok();
+            // Global is the only channel the whole server may read, so the only one that may leave it.
+            if (channel == ChatChannel.Global) { PostToDiscord(message); }
+        }
+
+        private static void PostToDiscord(ChatMessageInfo message) {
+            if (EnforcerChat.IsActive == false) { return; }
+            string text = message.Text;
+            for (int i = 0; i < message.Links.Count; i++) { text = text.Replace("[[" + i + "]]", "[" + message.Links[i].Label + "]"); }
+            EnforcerChat.Send("Global", message.SenderName, text);
         }
 
         // Players may only attach items; invites are issued by the server. Null (and the request failed) when

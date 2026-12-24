@@ -232,6 +232,8 @@ namespace Clans {
             return view;
         }
 
+        protected override bool ClanGone(long clanId) => PortalLock.ClanGone(clanId);
+
         private static PartyView OwnSquadView(int index) {
             PartyClient.Squad squad = PartyClient.Squads[index];
             PartyView view = new PartyView {
@@ -256,6 +258,8 @@ namespace Clans {
 
         // A client asks for it instead (RequestStorageJson).
         protected override StorageContents Storage(long clanId) => null;
+
+        public override bool SetPortalClan(ZDO portal, long clanId) => false;
 
         public override bool AddTreasury(long clanId, long coins, string reason) => false;
 

@@ -190,6 +190,15 @@ namespace Clans {
             return view;
         }
 
+        protected override bool ClanGone(long clanId) => PortalService.ClanGone(clanId);
+
+        public override bool SetPortalClan(ZDO portal, long clanId) {
+            if (PortalService.IsPortal(portal) == false) { return false; }
+            if (clanId != 0 && (ClansConfig.EnableGuildPortals.Value == false || ClanRules.Clan(clanId) == null)) { return false; }
+            PortalService.SetClan(portal, clanId);
+            return true;
+        }
+
         public override long GetTreasury(long clanId) => ClanRules.Clan(clanId)?.Treasury ?? -1;
 
         public override bool AddTreasury(long clanId, long coins, string reason) {

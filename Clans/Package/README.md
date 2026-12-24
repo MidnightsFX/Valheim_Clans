@@ -4,7 +4,7 @@ Clans for Valheim, inspired by the guilds of Guild Wars. A Guild Hall your clan 
 
 Around that, Clans adds what several large groups need to share one server, whether they play together or
 against each other: parties and raids, clan wars, chat channels, clan-only map
-sharing and tombstones that only your clan can open.
+sharing, guild portals, and tombstones that only your clan can open.
 
 ![The Clans window](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanLandingPage.png?raw=true)
 
@@ -54,7 +54,7 @@ for the window in the client settings instead.
 ### Ranks and members
 
 A clan starts with five ranks. The leader can rename, reorder, add and remove ranks, and choose what each one
-may do: invite, kick, promote, manage wars, use storage, take from the treasury and more. Membership is per
+may do: invite, kick, promote, manage wars, use storage, take from the treasury, manage guild portals and more. Membership is per
 account, so all of a player's characters belong to the same clan.
 
 ![Members tab](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/ClanOnline.png?raw=true)
@@ -112,6 +112,21 @@ also make theirs private.
 
 ![A locked tombstone](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/War3.png?raw=true)
 
+### Guild portals
+
+Ranks allowed to manage guild portals can make a portal their clan's. Look at a portal to see whose it is, and use its
+alt-use (Shift + E) to switch it.
+
+| Portal | Who can go through | Who can change it |
+|---|---|---|
+| Public | Anyone | Anyone |
+| Guild | Members of the clan | Ranks allowed to manage guild portals |
+
+Changing a portal means its tag, whose it is and taking it down with a hammer; weapons and creatures can still break
+it. Both ends count: nobody goes through to a portal they may not use. A guild portal links only to portals of the
+same clan or the same builder, so a stranger's portal with the same tag cannot take its place. The server setting Guild
+Portals turns this off. For private portals, add Adjustable Portals and turn them on in its settings.
+
 ### Clan activities
 
 A clan starts an activity at its lit Guild Hearth (alt-use on the hearth), on Easy, Normal or Hard, with an
@@ -142,6 +157,9 @@ Global (`/g`), Clan (`/c`), Party (`/p`) and Raid (`/r`) channels, each with its
 chat, also while your inventory is open; pick another key for it in the game's Keyboard & Mouse settings. Links and
 tabs can be clicked while you are typing or your inventory is open; at other times new messages show without getting
 in the mouse's way. The client setting Chat Hover changes this.
+
+With Valheim Enforcer 0.41.0 or later on the server, Global chat can also be posted to a Discord channel. Set it up in
+Enforcer's settings; Clan, Party and Raid chat never leave the game.
 
 ![Clans chat](https://github.com/MidnightsFX/Valheim_Clans/blob/master/docs/Chat.png?raw=true)
 
@@ -238,6 +256,9 @@ explains its own settings at the top.
 - **Item Favorite Framework:** Need / Greed / Pass rolls for activity loot.
 - **My Little UI:** its item links show in the Clans chat.
 - **Chatter:** Clans chat lines go into Chatter's window.
+- **Adjustable Portals:** with its private portals turned on, a box in the portal naming window replaces the switch and
+  makes a portal public, your guild's or private to its builder. Its list, map and starfield offer only the portals you
+  may use (Adjustable Portals 0.10.0 or newer).
 - **Auga:** the Clan and activity tracker buttons sit in the row under your character's name, and the Clans
   window, its dialogs and the Clans HUD take Auga's look (Auga 1.4.1 or newer; the client setting Auga Look turns
   the look off). With an older Auga, open the Clans window with its hotkey.
@@ -247,10 +268,10 @@ explains its own settings at the top.
 
 ## For mod authors
 
-Other mods can ask Clans who is in which clan, party and raid, each clan's level, and each member's rank and
-rights. On the server they can also add and take a clan's treasury coins and storage items, and hear about
-joins, leaves, rank changes and level ups as they happen. A one-file soft-dependency shim and the full reference are in the
-Clans repository, under `ClansAPI/` and `docs/API.md`.
+Other mods can ask Clans who is in which clan, party and raid, each clan's level, each member's rank and
+rights, and who may use a guild portal. On the server they can also add and take a clan's treasury coins and storage
+items, and hear about joins, leaves, rank changes and level ups as they happen. A one-file soft-dependency shim and
+the full reference are in the Clans repository, under `ClansAPI/` and `docs/API.md`.
 
 <!--
 AI_Assisted_Creation: This assembly was partially or fully created with the assistance of generative AI (Claude Code, using Anthropic's Claude models).

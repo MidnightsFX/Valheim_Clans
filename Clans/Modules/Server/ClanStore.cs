@@ -139,12 +139,14 @@ namespace Clans.Server {
             }
             state.WorldUid = world.m_uid;
             state.WorldName = world.m_name;
-            // 2 added the clan hall. Ranks that may upgrade the clan may buy it too, as in a clan founded now.
-            if (state.SchemaVersion < 2 && state.Clans != null) {
-                foreach (ClanRecord clan in state.Clans.Values) {
-                    foreach (Core.RankDef rank in clan.Ranks ?? new System.Collections.Generic.List<Core.RankDef>()) {
-                        if ((rank.Permissions & Core.ClanPermission.UpgradeClan) != 0) { rank.Permissions |= Core.ClanPermission.ClanHall; }
-                    }
+            // 2 added the clan hall and 4 guild portals. Ranks that may upgrade the clan get both rights, as in a clan
+            // founded now.
+            Core.ClanPermission added = Core.ClanPermission.None;
+            if (state.SchemaVersion < 2) { added |= Core.ClanPermission.ClanHall; }
+            if (state.SchemaVersion < 4) { added |= Core.ClanPermission.ManagePortals; }
+            foreach (ClanRecord clan in state.Clans.Values) {
+                foreach (Core.RankDef rank in clan.Ranks ?? new System.Collections.Generic.List<Core.RankDef>()) {
+                    if ((rank.Permissions & Core.ClanPermission.UpgradeClan) != 0) { rank.Permissions |= added; }
                 }
             }
             state.SchemaVersion = ClansWorldState.CurrentSchema;

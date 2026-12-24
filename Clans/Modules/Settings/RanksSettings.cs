@@ -25,7 +25,7 @@ namespace Clans.Settings {
                         ClanPermission.EditEmblem, ClanPermission.ManageWar, ClanPermission.StartActivities,
                         ClanPermission.StorageDeposit, ClanPermission.StorageWithdraw,
                         ClanPermission.TreasuryDonate, ClanPermission.UpgradeClan,
-                        ClanPermission.ClanHall } },
+                        ClanPermission.ClanHall, ClanPermission.ManagePortals } },
                     new RankTemplate { Name = "$clans_rank_respected", Permissions = new List<ClanPermission> {
                         ClanPermission.ManageApplications, ClanPermission.Invite, ClanPermission.StorageDeposit,
                         ClanPermission.StorageWithdraw, ClanPermission.TreasuryDonate } },

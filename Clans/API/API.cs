@@ -4,9 +4,10 @@ using System.Linq;
 using System.Reflection;
 
 namespace Clans {
-    // The public integration surface for other mods: clans, members and ranks, parties and raids, and each clan's
-    // treasury and storage. Every endpoint forwards to the receiver for this machine (API/Receiver): ServerReceiver
-    // on the server, ClientReceiver on a client. Nothing here reaches into the mod itself.
+    // The public integration surface for other mods: clans, members and ranks, parties and raids, guild
+    // portals, and each clan's treasury and storage. Every endpoint forwards to the receiver for this machine
+    // (API/Receiver): ServerReceiver on the server, ClientReceiver on a client. Nothing here reaches into the mod
+    // itself.
     //
     // Three ways in:
     //   - a hard reference to Clans.dll plus [BepInDependency], calling this directly;
@@ -24,7 +25,7 @@ namespace Clans {
     // online player's clan, rank and party, and its own clan, party and raid in full. Anything else answers as
     // unknown: 0, -1, "" or false (docs/API.md). Call everything on the main thread.
     public static class API {
-        public const int ApiVersion = 2;
+        public const int ApiVersion = 3;
 
         private static IApiReceiver Receiver => ApiReceiver.Current;
 
@@ -170,6 +171,36 @@ namespace Clans {
 
         // {"id","leaderId","squads":[GetPartyJson's shape, in squad order]}; "" when unknown.
         public static string GetRaidJson(long raidId) => Receiver.GetRaidJson(raidId);
+
+        //
+        // API 3. Guild portals: a clan's own, which its members use and its ranks with ManagePortals change. A portal is
+        // named by its world object (a TeleportWorld's ZDO). A client has only the portals that have been near it, so
+        // ask on the server about any other. With the server's Guild Portals off, no portal is a clan's.
+
+        // The clan whose portal it is; 0 for a public one, or when the clan is gone.
+        public static long GetPortalClanId(ZDO portal) => Receiver.GetPortalClanId(portal);
+
+        // Whether the account may go through this portal, as far as Clans goes. A trip needs it of both ends.
+        public static bool CanUsePortal(ZDO portal, string accountId) => Receiver.CanUsePortal(portal, accountId);
+
+        // Whether the account may set the portal's tag, make it public and take it down, as far as Clans goes. On a
+        // client, this and CanClaimPortal are known for the local player and their clan only.
+        public static bool CanChangePortal(ZDO portal, string accountId) => Receiver.CanChangePortal(portal, accountId);
+
+        // Whether the account may make the portal its own clan's.
+        public static bool CanClaimPortal(ZDO portal, string accountId) => Receiver.CanClaimPortal(portal, accountId);
+
+        // What Clans tells a player it turns away from this portal, in this machine's language; "" when they may use it.
+        public static string GetPortalRefusal(ZDO portal, string accountId) => Receiver.GetPortalRefusal(portal, accountId);
+
+        // Server only. Makes the portal a clan's, or public with 0; the caller checks who may. False on a client, for
+        // no portal or no such clan, and for a clan while Guild Portals is off.
+        public static bool SetPortalClan(ZDO portal, long clanId) => Receiver.SetPortalClan(portal, clanId);
+
+        // For a mod with its own kinds of portal, on every machine: while handled answers true, Clans leaves switching
+        // portals to it (SetPortalClan), with the hover text's prompt and the line for a public portal. Clans goes on
+        // enforcing guild portals. The last caller's counts; null gives the switch back.
+        public static void HandlePortalSwitch(Func<bool> handled) => Receiver.HandlePortalSwitch(handled);
 
         //
         // Changes are for the server only. A reason, when not empty, goes into the clan's log for its members to see

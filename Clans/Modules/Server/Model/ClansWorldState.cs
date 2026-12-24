@@ -29,7 +29,8 @@ namespace Clans.Server.Model {
 
         // 2: clan halls (ClanStore.Normalize gives the new permission to ranks that may upgrade the clan).
         // 3: the Guild Hall (1.2.0): no weekly lockouts.
-        internal const int CurrentSchema = 3;
+        // 4: guild portals (1.3.0; Normalize gives the new permission to the same ranks).
+        internal const int CurrentSchema = 4;
     }
 
     public class ClanRecord {

@@ -4,19 +4,19 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 
-// Clans public API shim (API 1). Copy this one file into your project, or bundle ClansAPI.dll with ILRepack.
+// Clans public API shim (API 3). Copy this one file into your project, or bundle ClansAPI.dll with ILRepack.
 
 namespace ClansAPI {
     /// <summary>
     /// Typed access to the Clans mod's <c>Clans.API</c> without referencing it: who is in which clan, clan levels,
-    /// members' ranks and rights, parties and raids, and each clan's treasury and storage.
+    /// members' ranks and rights, parties and raids, guild portals, and each clan's treasury and storage.
     ///
     /// Declare a soft dependency so Clans loads first:
     /// <c>[BepInDependency("MidnightsFX.Clans", BepInDependency.DependencyFlags.SoftDependency)]</c>
     ///
-    /// Every method is safe to call when Clans is not installed: queries answer 0, -1, false, "" or an empty list,
-    /// and changes answer false. Each endpoint is bound once to a typed delegate, so a call costs no reflection.
-    /// Call from the main thread.
+    /// Every method is safe to call when Clans is not installed: queries answer 0, -1, false, "" or an empty list
+    /// (true for <see cref="CanUsePortal"/> and <see cref="CanChangePortal"/>), and changes answer false. Each
+    /// endpoint is bound once to a typed delegate, so a call costs no reflection. Call from the main thread.
     ///
     /// Players are named by account id, the platform id clan membership is kept under ("Steam_7656..."), which all
     /// of one person's characters share. On the server every answer is complete; a client knows every clan's
@@ -131,6 +131,8 @@ namespace ClansAPI {
         public const string PermissionClanFeasts = "ClanFeasts";
         /// <inheritdoc cref="PermissionManageApplications"/>
         public const string PermissionClanHall = "ClanHall";
+        /// <inheritdoc cref="PermissionManageApplications"/>
+        public const string PermissionManagePortals = "ManagePortals";
 
         private const string ApiTypeName = "Clans.API, Clans";
 
@@ -189,6 +191,13 @@ namespace ClansAPI {
         private static Func<long, string> getRaidLeaderId;
         private static Func<long, List<string>> getRaidMemberIds;
         private static Func<long, string> getRaidJson;
+        private static Func<ZDO, long> getPortalClanId;
+        private static Func<ZDO, string, bool> canUsePortal;
+        private static Func<ZDO, string, bool> canChangePortal;
+        private static Func<ZDO, string, bool> canClaimPortal;
+        private static Func<ZDO, string, string> getPortalRefusal;
+        private static Func<ZDO, long, bool> setPortalClan;
+        private static Action<Func<bool>> handlePortalSwitch;
         private static Action<Action> addChangedListener;
         private static Action<Action> removeChangedListener;
         private static Action<Action<string>> addServerEventListener;
@@ -543,6 +552,66 @@ namespace ClansAPI {
         }
 
         // -------------------------------------------------------------------------------------------------
+        // Guild portals: named by the portal's world object. A client has only the portals that have been near it.
+        // -------------------------------------------------------------------------------------------------
+
+        /// <summary>The clan whose portal it is; 0 for a public one.</summary>
+        public static long GetPortalClanId(ZDO portal) {
+            Bind();
+            return getPortalClanId != null ? getPortalClanId(portal) : 0;
+        }
+
+        /// <summary>
+        /// Whether the account may go through this portal, as far as Clans goes; a trip needs it of both ends. True
+        /// when Clans is not installed or has no guild portals: nothing then keeps anyone out.
+        /// </summary>
+        public static bool CanUsePortal(ZDO portal, string accountId) {
+            Bind();
+            return canUsePortal == null || canUsePortal(portal, accountId);
+        }
+
+        /// <summary>
+        /// Whether the account may set the portal's tag, make it public and take it down, as far as Clans goes. On a
+        /// client, known for the local player and their clan only. True when Clans is not installed or has no guild
+        /// portals.
+        /// </summary>
+        public static bool CanChangePortal(ZDO portal, string accountId) {
+            Bind();
+            return canChangePortal == null || canChangePortal(portal, accountId);
+        }
+
+        /// <summary>Whether the account may make the portal its own clan's. On a client, known for the local player and their clan only.</summary>
+        public static bool CanClaimPortal(ZDO portal, string accountId) {
+            Bind();
+            return canClaimPortal != null && canClaimPortal(portal, accountId);
+        }
+
+        /// <summary>What Clans tells a player it turns away from this portal, in this machine's language; "" when they may use it.</summary>
+        public static string GetPortalRefusal(ZDO portal, string accountId) {
+            Bind();
+            return getPortalRefusal != null ? getPortalRefusal(portal, accountId) : "";
+        }
+
+        /// <summary>
+        /// Server only. Makes the portal a clan's, or public with 0; you check who may. False on a client, for no
+        /// portal or no such clan, and for a clan while the server has guild portals off.
+        /// </summary>
+        public static bool SetPortalClan(ZDO portal, long clanId) {
+            Bind();
+            return setPortalClan != null && setPortalClan(portal, clanId);
+        }
+
+        /// <summary>
+        /// For a mod with its own kinds of portal; call it on every machine. While handled answers true, Clans leaves
+        /// switching portals to you, with the hover text's prompt and the line for a public portal, and goes on
+        /// enforcing guild portals. The last caller's counts; null gives the switch back.
+        /// </summary>
+        public static void HandlePortalSwitch(Func<bool> handled) {
+            Bind();
+            handlePortalSwitch?.Invoke(handled);
+        }
+
+        // -------------------------------------------------------------------------------------------------
         // Listeners
         // -------------------------------------------------------------------------------------------------
 
@@ -762,6 +831,13 @@ namespace ClansAPI {
             getRaidLeaderId = Get<Func<long, string>>("GetRaidLeaderId");
             getRaidMemberIds = Get<Func<long, List<string>>>("GetRaidMemberIds");
             getRaidJson = Get<Func<long, string>>("GetRaidJson");
+            getPortalClanId = Get<Func<ZDO, long>>("GetPortalClanId");
+            canUsePortal = Get<Func<ZDO, string, bool>>("CanUsePortal");
+            canChangePortal = Get<Func<ZDO, string, bool>>("CanChangePortal");
+            canClaimPortal = Get<Func<ZDO, string, bool>>("CanClaimPortal");
+            getPortalRefusal = Get<Func<ZDO, string, string>>("GetPortalRefusal");
+            setPortalClan = Get<Func<ZDO, long, bool>>("SetPortalClan");
+            handlePortalSwitch = Get<Action<Func<bool>>>("HandlePortalSwitch");
             addChangedListener = Get<Action<Action>>("AddChangedListener");
             removeChangedListener = Get<Action<Action>>("RemoveChangedListener");
             addServerEventListener = Get<Action<Action<string>>>("AddServerEventListener");

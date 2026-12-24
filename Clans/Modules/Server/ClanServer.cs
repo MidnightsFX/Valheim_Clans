@@ -23,6 +23,7 @@ namespace Clans.Server {
             PositionRelay.Register();
             BountyRelay.Register();
             HallService.Register();
+            PortalService.Register();
             LootRolls.Init();
         }
 

@@ -65,6 +65,15 @@ namespace Clans {
         List<string> GetRaidMemberIds(long raidId);
         string GetRaidJson(long raidId);
 
+        // portals
+        long GetPortalClanId(ZDO portal);
+        bool CanUsePortal(ZDO portal, string accountId);
+        bool CanChangePortal(ZDO portal, string accountId);
+        bool CanClaimPortal(ZDO portal, string accountId);
+        string GetPortalRefusal(ZDO portal, string accountId);
+        bool SetPortalClan(ZDO portal, long clanId);
+        void HandlePortalSwitch(Func<bool> handled);
+
         // treasury
         long GetTreasury(long clanId);
         bool AddTreasury(long clanId, long coins, string reason);
